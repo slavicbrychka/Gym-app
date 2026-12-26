@@ -12,7 +12,7 @@ npm run build    # one self-contained dist/index.html
 - `src/sync.ts`: optional sync to private storage when run as a Claude artifact
 - `src/data/habits.ts`: common habits and tile colors
 - `src/data/workouts.ts`: exercises and ready-made splits
-- `src/data/sports.ts`, `src/data/body.ts`: sports, body spots and what works them
+- `src/data/sports.ts`, `src/data/body.ts`, `src/data/figure.ts`: sports, body spots, what works them and the body drawing
 - `src/progress.ts`: calendar, completion and strength numbers
 - `src/screens/`: Today, Progress and Setup
 
