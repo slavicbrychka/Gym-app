@@ -116,6 +116,20 @@ header + h2 { padding-top: 0 !important; }
 
 @media (max-width: 359px) { .steppers { grid-template-columns: 1fr; } }
 
+/* ---- Sports ---- */
+.sports { grid-column: 1 / -1; padding: 8px; }
+.sport-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.sport { height: 84px; border-radius: 19px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 15px; font-weight: 900; transition: transform .1s, background-color .18s, color .18s; }
+.sport .icon { width: 44px; height: 44px; }
+.sport[aria-expanded='true'] { background: var(--bg); }
+.sport.on { background: var(--c); color: #fff; }
+.sport:active { transform: scale(.94); }
+.efforts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 6px 2px 8px; }
+.efforts button { height: 56px; border-radius: 17px; background: var(--bg); font-size: 19px; font-weight: 900; transition: transform .1s, background-color .18s; }
+.efforts button:active { transform: scale(.94); }
+.efforts button[aria-pressed='true'] { background: var(--c); color: #fff; }
+@media (max-width: 359px) { .sport { font-size: 13px; } }
+
 /* ---- Sheets: at the top, so the phone keyboard never covers them ---- */
 .backdrop { position: fixed; inset: 0; z-index: 3; background: #141a2299; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); }
 .sheet { max-width: 456px; max-height: 100%; margin: 0 auto; background: #fff; border-radius: 26px; padding: 12px; display: flex; flex-direction: column; }

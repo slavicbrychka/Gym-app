@@ -5,6 +5,7 @@ import {
   answer, goalOf, habitsOf, isDone, isRestDay, setNote, stepLift, swapWorkout, todaysHabits, todaysWorkout,
   toggleWorkout, trainToday, useStore, value,
 } from '../store'
+import { SportTile } from './SportTile'
 import { Sheet } from './Sheet'
 import { Stepper } from './Stepper'
 
@@ -30,6 +31,7 @@ export function Today() {
           <HabitTile key={h.id} habit={h} wide={h.id === wide} onNote={() => setNoting({ habit: h, day })} />
         ))}
         {habits.some(h => h.kind === 'gym') && (isRestDay(s) ? <RestTile /> : <WorkoutTile />)}
+        <SportTile key={day} />
       </div>
       {noting && <NoteSheet {...noting} onClose={() => setNoting(null)} />}
     </>

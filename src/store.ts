@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { COLORS, COMMON, CUSTOM_ICONS, DEFAULT_HABITS, HABIT_COLORS, type Habit, type SavedHabit } from './data/habits'
+import type { Effort } from './data/sports'
 import { liftById, SPLITS, WEEK_PATTERNS, type PlannedLift, type Workout } from './data/workouts'
 
 /**
@@ -231,6 +232,15 @@ export function stepLift(liftId: string, dw: number, dr: number) {
   buzz()
   const lifts = t.lifts.map(l => (l.id === liftId ? { ...l, w: Math.max(0, l.w + dw), r: Math.max(1, l.r + dr) } : l))
   put(s.day, 'workout', toLog({ ...t, lifts }))
+}
+
+/** Logs a sport for today; picking the same effort again clears it. */
+export function setSport(sportId: string, effort: Effort) {
+  refreshDay()
+  buzz()
+  const s = useStore.getState()
+  const key = `sport:${sportId}`
+  put(s.day, key, value(s, key) === effort ? null : effort)
 }
 
 /** Shows the workout on a rest day. */
