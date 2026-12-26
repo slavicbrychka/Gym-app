@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChartBar, CheckCircle, SlidersHorizontal } from '@phosphor-icons/react'
 import { endSweep, useStore } from './store'
 import { Today } from './screens/Today'
+import { Progress } from './screens/Progress'
 import { Setup } from './screens/Setup'
 
 const TABS = [
@@ -18,15 +19,7 @@ export default function App() {
       <main>
         {tab === 'today' && <Today />}
         {tab === 'setup' && <Setup />}
-        {tab === 'progress' && (
-          <>
-            <header><h1>Progress</h1></header>
-            <div className="soon">
-              <ChartBar weight="fill" size={96} />
-              <p>Coming next</p>
-            </div>
-          </>
-        )}
+        {tab === 'progress' && <Progress />}
       </main>
       <nav>
         {TABS.map(t => (

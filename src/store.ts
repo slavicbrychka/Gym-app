@@ -23,7 +23,7 @@ export interface WorkoutLog {
 }
 
 const KEY = 'today-app-v1'
-const DAY_ID = /^\d{4}-\d{2}-\d{2}$/
+export const DAY_ID = /^\d{4}-\d{2}-\d{2}$/
 
 /** Local date. The day turns over at 3am so logging just after midnight counts for the evening. */
 export function dayKey(now = new Date()): string {
@@ -50,7 +50,7 @@ function readLocal(): Docs {
   }
 }
 
-interface State {
+export interface State {
   day: string
   docs: Docs
   /** Color of the running full-screen sweep, or null. */
@@ -95,7 +95,7 @@ function put(docId: string, key: string, v: unknown) {
 
 // ---- Reading ----
 
-export const value = (s: State, key: string) => s.docs[s.day]?.[key]?.v
+export const value = (s: State, key: string, day = s.day) => s.docs[day]?.[key]?.v
 
 const setting = <T,>(s: State, key: string, fallback: T) => (s.docs.settings?.[key]?.v as T) ?? fallback
 
@@ -131,13 +131,13 @@ export function workoutsOf(s: State, id = splitId(s)): Workout[] {
 }
 
 /** A day with no training planned. Training anyway simply turns it back into a gym day. */
-export function isRestDay(s: State): boolean {
-  const [y, m, d] = s.day.split('-').map(Number)
-  return !trainingDays(s).includes(new Date(y, m - 1, d).getDay()) && !value(s, 'train') && !isDone(s, 'gym')
+export function isRestDay(s: State, day = s.day): boolean {
+  const [y, m, d] = day.split('-').map(Number)
+  return !trainingDays(s).includes(new Date(y, m - 1, d).getDay()) && !value(s, 'train', day) && !isDone(s, 'gym', day)
 }
 
-/** Habits that count toward today's ring. */
-export const todaysHabits = (s: State) => habitsOf(s).filter(h => h.kind !== 'gym' || !isRestDay(s))
+/** Habits that count toward a day's ring. */
+export const habitsOn = (s: State, day = s.day) => habitsOf(s).filter(h => h.kind !== 'gym' || !isRestDay(s, day))
 
 function pastWorkouts(s: State): WorkoutLog[] {
   return Object.keys(s.docs)
@@ -182,9 +182,9 @@ const toLog = (t: TodaysWorkout): WorkoutLog => ({
   id: t.id, name: t.name, done: t.done, lifts: Object.fromEntries(t.lifts.map(l => [l.id, { w: l.w, r: l.r, s: l.s }])),
 })
 
-export function isDone(s: State, habitId: string): boolean {
-  if (habitId === 'gym') return !!(value(s, 'workout') as WorkoutLog | undefined)?.done
-  const v = value(s, habitId)
+export function isDone(s: State, habitId: string, day = s.day): boolean {
+  if (habitId === 'gym') return !!(value(s, 'workout', day) as WorkoutLog | undefined)?.done
+  const v = value(s, habitId, day)
   return habitId === 'calories' ? v === 'hit' : !!v
 }
 
@@ -219,7 +219,7 @@ function tap(color: string, change: () => void) {
   buzz()
   const allDone = () => {
     const s = useStore.getState()
-    const habits = todaysHabits(s)
+    const habits = habitsOn(s)
     return habits.length > 0 && habits.every(h => isDone(s, h.id))
   }
   const before = allDone()
@@ -310,7 +310,7 @@ export function toggleHabit(id: string) {
   const cur = habits.find(h => h.id === id)
   if (cur?.on) return put('settings', 'habits', habits.map(h => (h.id === id ? { ...h, on: false } : h)))
   const color = id === 'gym' ? COLORS.cobalt : freeColor(habits, id, cur?.color ?? COMMON.find(c => c.id === id)?.color)
-  const next = { ...cur, id, color, on: true }
+  const next = { since: useStore.getState().day, ...cur, id, color, on: true }
   put('settings', 'habits', cur ? habits.map(h => (h.id === id ? next : h)) : [...habits, next])
 }
 
@@ -322,7 +322,7 @@ export function setCustomHabit(id: string, name: string, icon: string) {
     if (cur) put('settings', 'habits', habits.filter(h => h.id !== id))
     return
   }
-  const next = { id, name: name.trim(), icon, on: cur?.on ?? true, color: cur?.color ?? freeColor(habits, id) }
+  const next = { since: useStore.getState().day, ...cur, id, name: name.trim(), icon, on: cur?.on ?? true, color: cur?.color ?? freeColor(habits, id) }
   put('settings', 'habits', cur ? habits.map(h => (h.id === id ? next : h)) : [...habits, next])
 }
 

@@ -2,9 +2,10 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowsClockwise, Barbell, Check, Couch, NotePencil } from '@phosphor-icons/react'
 import { COLORS, SLEEP_RANGES, type Habit } from '../data/habits'
 import {
-  answer, goalOf, habitsOf, isDone, isRestDay, setNote, stepLift, swapWorkout, todaysHabits, todaysWorkout,
+  answer, goalOf, habitsOf, habitsOn, isDone, isRestDay, setNote, stepLift, swapWorkout, todaysWorkout,
   toggleWorkout, trainToday, useStore, value,
 } from '../store'
+import { RingSegments } from './RingSegments'
 import { SoreTile } from './SoreTile'
 import { SportTile } from './SportTile'
 import { Sheet } from './Sheet'
@@ -40,26 +41,13 @@ export function Today() {
   )
 }
 
-/** One segment per habit; each lights up in its habit's color. */
 function Ring() {
   const s = useStore()
-  const habits = todaysHabits(s)
+  const habits = habitsOn(s)
   const done = habits.filter(h => isDone(s, h.id)).length
-  const n = habits.length
-  const seg = 100 / n
-  const gap = Math.min(5, seg * 0.3)
   return (
-    <div className="ring" role="img" aria-label={`${done} of ${n} done`}>
-      <svg viewBox="0 0 64 64">
-        {habits.map((h, i) => (
-          <circle
-            key={h.id} cx="32" cy="32" r="27" pathLength={100}
-            style={{ stroke: isDone(s, h.id) ? h.color : '#CDD4DC' }}
-            strokeDasharray={`${seg - gap} ${100 - seg + gap}`}
-            strokeDashoffset={-(i * seg + gap / 2)}
-          />
-        ))}
-      </svg>
+    <div className="ring" role="img" aria-label={`${done} of ${habits.length} done`}>
+      <RingSegments colors={habits.map(h => (isDone(s, h.id) ? h.color : '#CDD4DC'))} />
       <b>{done}</b>
     </div>
   )

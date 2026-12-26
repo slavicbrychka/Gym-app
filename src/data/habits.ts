@@ -20,6 +20,8 @@ export interface SavedHabit {
   id: string
   color: string
   on: boolean
+  /** The day it was first added. Missing for the starting habits, which count from the first logged day. */
+  since?: string
   name?: string
   icon?: string
 }

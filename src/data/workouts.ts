@@ -9,7 +9,6 @@ export interface Lift {
 
 const L = (id: string, name: string, area: string, weight: number, reps: number): Lift => ({ id, name, area, weight, reps })
 
-/** Ids match data/exercises.ts where the exercise exists there. */
 export const LIFTS: Lift[] = [
   L('bench_press', 'Bench', 'Chest', 135, 8),
   L('incline_db_press', 'Incline DB', 'Chest', 45, 10),
