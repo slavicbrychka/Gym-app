@@ -47,7 +47,7 @@ function Ring() {
   const done = habits.filter(h => isDone(s, h.id)).length
   return (
     <div className="ring" role="img" aria-label={`${done} of ${habits.length} done`}>
-      <RingSegments colors={habits.map(h => (isDone(s, h.id) ? h.color : '#CDD4DC'))} />
+      <RingSegments track colors={habits.map(h => (isDone(s, h.id) ? h.color : null))} />
       <b>{done}</b>
     </div>
   )

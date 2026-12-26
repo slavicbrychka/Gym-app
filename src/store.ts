@@ -102,6 +102,9 @@ const setting = <T,>(s: State, key: string, fallback: T) => (s.docs.settings?.[k
 export type Goal = 'cut' | 'bulk'
 export const goalOf = (s: State) => setting<Goal>(s, 'goal', 'cut')
 
+export type Look = 'auto' | 'light' | 'dark'
+export const lookOf = (s: State) => setting<Look>(s, 'look', 'auto')
+
 export const savedHabits = (s: State) => setting<SavedHabit[]>(s, 'habits', DEFAULT_HABITS)
 
 /** Every habit that could be tracked: the common ones in their usual order, custom ones, then Gym. */
@@ -295,6 +298,11 @@ export const setNote = (day: string, habitId: string, text: string) => put(day, 
 export function setGoal(goal: Goal) {
   buzz()
   put('settings', 'goal', goal)
+}
+
+export function setLook(look: Look) {
+  buzz()
+  put('settings', 'look', look)
 }
 
 /** The first color no other tracked habit is using, starting with the preferred one. */

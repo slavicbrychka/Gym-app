@@ -3,7 +3,7 @@ import { PencilSimple, Plus, Trash } from '@phosphor-icons/react'
 import { COLORS, CUSTOM_ICONS } from '../data/habits'
 import { AREAS, liftById, LIFTS, SPLITS, WEEK_PATTERNS } from '../data/workouts'
 import {
-  allHabits, goalOf, savedHabits, setCustomHabit, setGoal, setSplit, setTrainingDays, setWorkoutLifts, splitId,
+  allHabits, goalOf, lookOf, savedHabits, setCustomHabit, setGoal, setLook, setSplit, setTrainingDays, setWorkoutLifts, splitId,
   toggleHabit, trainingDays, useStore, workoutsOf,
 } from '../store'
 import { Sheet } from './Sheet'
@@ -34,7 +34,7 @@ export function Setup() {
       <h2>Habits</h2>
       <div className="grid three">
         {habits.map(h => (
-          <div key={h.id} className="picked" style={color(h.on ? h.color : '#4a5563')}>
+          <div key={h.id} className="picked" style={color(h.on ? h.color : 'var(--soft)')}>
             <button className={`tile pick ${h.on ? 'on' : ''}`} aria-pressed={h.on} onClick={() => toggleHabit(h.id)}>
               <h.icon className="icon" weight="fill" />
               {h.name}
@@ -46,7 +46,7 @@ export function Setup() {
             )}
           </div>
         ))}
-        <button className="tile pick" style={color('#141a22')} onClick={() => setCustomId(`custom-${Date.now().toString(36)}`)}>
+        <button className="tile pick" style={color('var(--ink)')} onClick={() => setCustomId(`custom-${Date.now().toString(36)}`)}>
           <Plus className="icon" weight="bold" />
           Custom
         </button>
@@ -110,6 +110,15 @@ export function Setup() {
           </div>
         </div>
       )}
+
+      <h2>Look</h2>
+      <div className="grid three" style={color(COLORS.cobalt)}>
+        {(['auto', 'light', 'dark'] as const).map(l => (
+          <button key={l} className={`tile choice ${lookOf(s) === l ? 'on' : ''}`} aria-pressed={lookOf(s) === l} onClick={() => setLook(l)}>
+            {l[0].toUpperCase() + l.slice(1)}
+          </button>
+        ))}
+      </div>
 
       {customId && <CustomSheet id={customId} onClose={() => setCustomId(null)} />}
       {workoutId && <WorkoutSheet id={workoutId} onClose={() => setWorkoutId(null)} />}

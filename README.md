@@ -13,6 +13,7 @@ npm run build    # one self-contained dist/index.html
 - `src/data/habits.ts`: common habits and tile colors
 - `src/data/workouts.ts`: exercises and ready-made splits
 - `src/data/sports.ts`, `src/data/body.ts`, `src/data/figure.ts`: sports, body spots, what works them and the body drawing
+- `src/look.ts`: light and dark mode
 - `src/progress.ts`: calendar, completion and strength numbers
 - `src/screens/`: Today, Progress and Setup
 

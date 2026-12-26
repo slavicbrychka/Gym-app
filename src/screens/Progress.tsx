@@ -147,14 +147,14 @@ function LiftChart({ name, sessions }: { name: string; sessions: Session[] }) {
       <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" onPointerDown={onTouch} onPointerMove={onTouch}>
         {ticks.map(t => (
           <g key={t}>
-            <line x1={PLOT.left} x2={PLOT.right} y1={y(t)} y2={y(t)} stroke="#DDE2E8" />
+            <line x1={PLOT.left} x2={PLOT.right} y1={y(t)} y2={y(t)} className="gridline" />
             <text x={PLOT.left - 8} y={y(t) + 5} textAnchor="end">{t}</text>
           </g>
         ))}
-        {touched !== null && <line x1={x(shown)} x2={x(shown)} y1={PLOT.top} y2={PLOT.bottom} stroke="#4A5563" />}
-        <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke={COLORS.cobalt} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        {touched !== null && <line x1={x(shown)} x2={x(shown)} y1={PLOT.top} y2={PLOT.bottom} className="cursor" />}
+        <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} className="trend" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
         {values.map((v, i) => (values.length <= 20 || i === shown) && (
-          <circle key={i} cx={x(i)} cy={y(v)} r={i === shown ? 8 : 5} fill={COLORS.cobalt} stroke="#fff" strokeWidth="2" />
+          <circle key={i} cx={x(i)} cy={y(v)} r={i === shown ? 8 : 5} className="dot" strokeWidth="2" />
         ))}
         <text x={span ? PLOT.left : (PLOT.left + PLOT.right) / 2} y={H - 6} textAnchor={span ? 'start' : 'middle'}>{date(0)}</text>
         {span > 0 && <text x={PLOT.right} y={H - 6} textAnchor="end">{date(sessions.length - 1)}</text>}
