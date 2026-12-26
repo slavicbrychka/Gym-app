@@ -1,12 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import path from 'path'
+import { viteSingleFile } from 'vite-plugin-singlefile'
 
+// Everything is inlined into one index.html, so the app can be hosted anywhere.
 export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
+  plugins: [react(), viteSingleFile()],
 })

@@ -1,35 +1,49 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { BottomNav } from './components/BottomNav'
-import { HomePage } from './pages/Home'
-import { WorkoutsPage } from './pages/Workouts'
-import { SplitEditorPage } from './pages/Workouts/SplitEditor'
-import { WorkoutLoggerPage } from './pages/Workouts/WorkoutLogger'
-import { ExercisesPage } from './pages/Exercises'
-import { ExerciseDetailPage } from './pages/Exercises/ExerciseDetail'
-import { ProgressPage } from './pages/Progress'
-import { SorenessPage } from './pages/Soreness'
-import { ActivityPage } from './pages/Activity'
-import { ProfilePage } from './pages/Profile'
+import { useState } from 'react'
+import { ChartBar, CheckCircle, SlidersHorizontal } from '@phosphor-icons/react'
+import { endSweep, useStore } from './store'
+import { Today } from './screens/Today'
+import { Setup } from './screens/Setup'
+
+const TABS = [
+  { id: 'today', name: 'Today', icon: CheckCircle },
+  { id: 'progress', name: 'Progress', icon: ChartBar },
+  { id: 'setup', name: 'Setup', icon: SlidersHorizontal },
+] as const
 
 export default function App() {
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('today')
+  const sweep = useStore(s => s.sweep)
   return (
-    <BrowserRouter>
-      <div className="min-h-dvh bg-dark-900 max-w-lg mx-auto relative">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/workouts" element={<WorkoutsPage />} />
-          <Route path="/workouts/log" element={<WorkoutLoggerPage />} />
-          <Route path="/workouts/:id" element={<SplitEditorPage />} />
-          <Route path="/exercises" element={<ExercisesPage />} />
-          <Route path="/exercises/:id" element={<ExerciseDetailPage />} />
-          <Route path="/progress" element={<ProgressPage />} />
-          <Route path="/soreness" element={<SorenessPage />} />
-          <Route path="/activity" element={<ActivityPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        <BottomNav />
-      </div>
-    </BrowserRouter>
+    <>
+      <main>
+        {tab === 'today' && <Today />}
+        {tab === 'setup' && <Setup />}
+        {tab === 'progress' && (
+          <>
+            <header><h1>Progress</h1></header>
+            <div className="soon">
+              <ChartBar weight="fill" size={96} />
+              <p>Coming next</p>
+            </div>
+          </>
+        )}
+      </main>
+      <nav>
+        {TABS.map(t => (
+          <button
+            key={t.id}
+            aria-current={tab === t.id ? 'page' : undefined}
+            onClick={() => {
+              setTab(t.id)
+              window.scrollTo(0, 0)
+            }}
+          >
+            <t.icon weight="fill" size={28} />
+            {t.name}
+          </button>
+        ))}
+      </nav>
+      {sweep && <div className="sweep" style={{ background: sweep }} onAnimationEnd={endSweep} />}
+    </>
   )
 }
