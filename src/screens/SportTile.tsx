@@ -1,5 +1,4 @@
-import { Fragment, useState, type CSSProperties } from 'react'
-import { COLORS } from '../data/habits'
+import { Fragment, useState } from 'react'
 import { EFFORTS, SPORTS } from '../data/sports'
 import { setSport, useStore, value } from '../store'
 
@@ -12,7 +11,7 @@ export function SportTile() {
   const [open, setOpen] = useState<string | null>(null)
   const rows = [SPORTS.slice(0, COLUMNS), SPORTS.slice(COLUMNS)]
   return (
-    <section className="tile sports" aria-label="Sports" style={{ '--c': COLORS.cobalt } as CSSProperties}>
+    <section className="tile sports" aria-label="Sports">
       {rows.map((row, i) => (
         <Fragment key={i}>
           <div className="sport-grid">

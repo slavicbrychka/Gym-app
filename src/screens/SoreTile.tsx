@@ -1,8 +1,7 @@
-import { useState, type CSSProperties, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { PersonArmsSpread } from '@phosphor-icons/react'
 import { CLUES, SPOT_NAMES, type Spot } from '../data/body'
 import { BACK, CENTER, FRONT, HEAD, OUTLINE, REACH, VIEW_BOX, type Muscles } from '../data/figure'
-import { COLORS } from '../data/habits'
 import { liftById } from '../data/workouts'
 import { soreSpots, toggleSore, unexplainedSoreness, useStore, value } from '../store'
 import { Sheet } from './Sheet'
@@ -12,7 +11,7 @@ export function SoreTile() {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button className={`tile sore ${sore.length ? 'on' : ''}`} style={{ '--c': COLORS.cobalt } as CSSProperties} onClick={() => setOpen(true)}>
+      <button className={`tile sore ${sore.length ? 'on' : ''}`} onClick={() => setOpen(true)}>
         <PersonArmsSpread className="icon" weight="fill" />
         <b>Sore</b>
         <span>{sore.map(x => SPOT_NAMES[x]).join(', ')}</span>
@@ -25,7 +24,7 @@ export function SoreTile() {
 function SoreSheet({ onClose }: { onClose: () => void }) {
   const odd = unexplainedSoreness(useStore())
   return (
-    <Sheet label="Sore" color={COLORS.cobalt} title="Sore" onClose={onClose}>
+    <Sheet label="Sore" title="Sore" onClose={onClose}>
       <div className="bodies">
         <div>Front<Body muscles={FRONT} side="front" /></div>
         <div>Back<Body muscles={BACK} side="back" /></div>

@@ -1,12 +1,10 @@
-import { useState, type CSSProperties, type PointerEvent } from 'react'
+import { useState, type PointerEvent } from 'react'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
-import { COLORS } from '../data/habits'
 import { liftById } from '../data/workouts'
 import { completion, loggedDays, strengthHistory, type Session } from '../progress'
 import { habitsOf, habitsOn, isDone, useStore } from '../store'
 import { RingSegments } from './RingSegments'
 
-const color = (c: string) => ({ '--c': c }) as CSSProperties
 const toDate = (day: string) => {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(y, m - 1, d || 1)
@@ -55,11 +53,11 @@ function Calendar({ month }: { month: string }) {
       {Array.from({ length: blanks }, (_, i) => <span key={`blank${i}`} />)}
       {Array.from({ length: count }, (_, i) => {
         const day = `${month}-${pad(i + 1)}`
-        const colors = habitsOn(s, day).map(h => (isDone(s, h.id, day) ? h.color : null))
-        const done = colors.filter(Boolean).length
+        const each = habitsOn(s, day).map(h => isDone(s, h.id, day))
+        const done = each.filter(Boolean).length
         return (
           <div key={day} className={`cell ${day === s.day ? 'today' : ''}`} role="img" aria-label={`${format(day, { month: 'long', day: 'numeric' })}${done ? `, ${done} done` : ''}`}>
-            {done > 0 && <RingSegments colors={colors} />}
+            {done > 0 && <RingSegments done={each} />}
             <b>{i + 1}</b>
           </div>
         )
@@ -75,7 +73,7 @@ function Rates({ month }: { month: string }) {
       {habitsOf(s).map(h => {
         const rate = completion(s, h.id, month)
         return (
-          <li key={h.id} style={color(h.color)}>
+          <li key={h.id}>
             <h.icon className="icon" weight="fill" />
             <span>{h.name}</span>
             <b>{rate === null ? '–' : `${rate}%`}</b>
@@ -95,7 +93,7 @@ function Strength() {
   const id = picked && history[picked] ? picked : ids[0]
   if (!id) return <div className="tile strength"><p className="none">After your first workout</p></div>
   return (
-    <div className="tile strength" style={color(COLORS.cobalt)}>
+    <div className="tile strength">
       <LiftChart key={id} name={liftById(id)?.name ?? id} sessions={history[id]} />
       <div className="pills">
         {ids.map(x => (

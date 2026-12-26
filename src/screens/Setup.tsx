@@ -1,16 +1,16 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { FileText, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
-import { COLORS, CUSTOM_ICONS } from '../data/habits'
+import { Check, FileText, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
+import { CUSTOM_ICONS } from '../data/habits'
+import { THEMES, type ThemeId } from '../data/themes'
 import { AREAS, liftById, LIFTS, SPLITS, WEEK_PATTERNS, type Workout } from '../data/workouts'
 import { parseLift, parseSplit, writeSplit } from '../splitText'
 import {
-  allHabits, deleteMySplit, goalOf, lookOf, mySplit, mySplitNow, ownLifts, savedHabits, setCustomHabit, setGoal, setLook, setMySplit, setSplit, setTrainingDays, setWorkoutLifts, splitId,
+  allHabits, deleteMySplit, goalOf, lookOf, mySplit, mySplitNow, ownLifts, savedHabits, setCustomHabit, setGoal, setLook, setMySplit, setSplit, setTheme, setTrainingDays, setWorkoutLifts, splitId, themeOf,
   toggleHabit, trainingDays, useStore, workoutsOf,
 } from '../store'
 import { Sheet } from './Sheet'
 import { Stepper } from './Stepper'
 
-const color = (c: string) => ({ '--c': c }) as CSSProperties
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0]
 
@@ -37,19 +37,19 @@ export function Setup() {
       <h2>Habits</h2>
       <div className="grid three">
         {habits.map(h => (
-          <div key={h.id} className="picked" style={color(h.on ? h.color : 'var(--soft)')}>
+          <div key={h.id} className="picked">
             <button className={`tile pick ${h.on ? 'on' : ''}`} aria-pressed={h.on} onClick={() => toggleHabit(h.id)}>
               <h.icon className="icon" weight="fill" />
               {h.name}
             </button>
             {h.custom && (
-              <button className={`edit ${h.on ? 'on' : ''}`} style={{ color: h.on ? '#fff' : undefined }} aria-label={`Edit ${h.name}`} onClick={() => setCustomId(h.id)}>
+              <button className={`edit ${h.on ? 'on' : ''}`} aria-label={`Edit ${h.name}`} onClick={() => setCustomId(h.id)}>
                 <PencilSimple weight="bold" size={20} />
               </button>
             )}
           </div>
         ))}
-        <button className="tile pick" style={color('var(--ink)')} onClick={() => setCustomId(`custom-${Date.now().toString(36)}`)}>
+        <button className="tile pick" onClick={() => setCustomId(`custom-${Date.now().toString(36)}`)}>
           <Plus className="icon" weight="bold" />
           Custom
         </button>
@@ -58,7 +58,7 @@ export function Setup() {
       {tracked('calories') && (
         <>
           <h2>Calories</h2>
-          <div className="grid" style={color(COLORS.tomato)}>
+          <div className="grid">
             {(['cut', 'bulk'] as const).map(g => (
               <button key={g} className={`tile choice ${goal === g ? 'on' : ''}`} aria-pressed={goal === g} onClick={() => setGoal(g)}>
                 {g === 'cut' ? 'Cutting' : 'Bulking'}
@@ -69,7 +69,7 @@ export function Setup() {
       )}
 
       {tracked('gym') && (
-        <div className="gym-setup" style={color(COLORS.cobalt)}>
+        <div className="gym-setup">
           <h2>Gym days a week</h2>
           <div className="seven">
             {[1, 2, 3, 4, 5, 6, 7].map(n => (
@@ -125,12 +125,28 @@ export function Setup() {
       )}
 
       <h2>Look</h2>
-      <div className="grid three" style={color(COLORS.cobalt)}>
+      <div className="grid three">
         {(['auto', 'light', 'dark'] as const).map(l => (
           <button key={l} className={`tile choice ${lookOf(s) === l ? 'on' : ''}`} aria-pressed={lookOf(s) === l} onClick={() => setLook(l)}>
             {l[0].toUpperCase() + l.slice(1)}
           </button>
         ))}
+      </div>
+      <div className="grid three swatches">
+        {(Object.keys(THEMES) as ThemeId[]).map(id => {
+          const p = THEMES[id][s.dark ? 'dark' : 'light']
+          const on = themeOf(s) === id
+          return (
+            <button key={id} className="swatch" aria-pressed={on} style={{ background: p.bg, color: p.ink }} onClick={() => setTheme(id)}>
+              <span aria-hidden="true">
+                <i style={{ background: p.tile }} />
+                <i style={{ background: p.done, color: p.on }}>{on && <Check weight="bold" size={22} />}</i>
+                <i style={{ background: p.acc }} />
+              </span>
+              {THEMES[id].name}
+            </button>
+          )
+        })}
       </div>
 
       {customId && <CustomSheet id={customId} onClose={() => setCustomId(null)} />}
@@ -145,7 +161,7 @@ function CustomSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const [name, setName] = useState(saved?.name ?? '')
   const [icon, setIcon] = useState(saved?.icon ?? 'star')
   return (
-    <Sheet label="Custom habit" color={saved?.color ?? COLORS.violet} title="Custom" onClose={onClose}>
+    <Sheet label="Custom habit" title="Custom" onClose={onClose}>
       <input
         id="habit-name" autoFocus maxLength={12} autoComplete="off" enterKeyHint="done" aria-label="Habit name" value={name}
         onChange={e => {
@@ -196,7 +212,7 @@ function MySplitSheet({ onClose }: { onClose: () => void }) {
 
   const understood: Workout[] = parseSplit(text).workouts
   return (
-    <Sheet label="My split" color={COLORS.cobalt} title="My split" onClose={onClose}>
+    <Sheet label="My split" title="My split" onClose={onClose}>
       <button className="import" onClick={() => file.current?.click()}><FileText weight="fill" size={26} /> Import file</button>
       <input
         ref={file} id="split-file" type="file" accept=".txt,.md,.csv,text/*" hidden aria-label="Split file"
@@ -251,7 +267,7 @@ function WorkoutSheet({ id, onClose }: { id: string; onClose: () => void }) {
     setTyped('')
   }
   return (
-    <Sheet label={w.name} color={COLORS.cobalt} title={w.name} onClose={onClose}>
+    <Sheet label={w.name} title={w.name} onClose={onClose}>
       {w.lifts.map(l => {
         const name = liftById(l.id)?.name ?? l.id
         return (

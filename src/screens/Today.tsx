@@ -1,17 +1,14 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowsClockwise, Barbell, Check, Couch, NotePencil } from '@phosphor-icons/react'
-import { COLORS, SLEEP_RANGES, type Habit } from '../data/habits'
+import { useState, type ReactNode } from 'react'
+import { ArrowsClockwise, Check, NotePencil } from '@phosphor-icons/react'
+import { SLEEP_RANGES, type Habit } from '../data/habits'
 import {
   answer, goalOf, habitsOf, habitsOn, isDone, isRestDay, setNote, stepLift, swapWorkout, todaysWorkout,
   toggleWorkout, trainToday, useStore, value,
 } from '../store'
-import { RingSegments } from './RingSegments'
 import { SoreTile } from './SoreTile'
 import { SportTile } from './SportTile'
 import { Sheet } from './Sheet'
 import { Stepper } from './Stepper'
-
-const color = (c: string) => ({ '--c': c }) as CSSProperties
 
 export function Today() {
   const s = useStore()
@@ -26,7 +23,7 @@ export function Today() {
     <>
       <header>
         <h1>{weekday}</h1>
-        <Ring />
+        <Count />
       </header>
       <div className="grid">
         {habits.map(h => (
@@ -41,14 +38,13 @@ export function Today() {
   )
 }
 
-function Ring() {
+function Count() {
   const s = useStore()
   const habits = habitsOn(s)
   const done = habits.filter(h => isDone(s, h.id)).length
   return (
-    <div className="ring" role="img" aria-label={`${done} of ${habits.length} done`}>
-      <RingSegments track colors={habits.map(h => (isDone(s, h.id) ? h.color : null))} />
-      <b>{done}</b>
+    <div className="count" role="img" aria-label={`${done} of ${habits.length} done`}>
+      <b>{done}</b> of {habits.length}
     </div>
   )
 }
@@ -82,12 +78,10 @@ function HabitTile({ habit: h, wide, onNote }: { habit: Habit; wide: boolean; on
   }
 
   return (
-    <section className={`tile habit ${h.kind} ${wide ? 'wide' : ''} ${on ? 'on' : ''}`} style={color(h.color)}>
+    <section className={`tile habit ${h.kind} ${wide ? 'wide' : ''} ${on ? 'on' : ''}`}>
       {main}
-      <div className="face">
-        <h.icon className="icon" weight="fill" />
-        <span className="name">{name}</span>
-      </div>
+      <span className="name">{name}</span>
+      <h.icon className="icon" weight="fill" />
       {options && <div className="options">{options}</div>}
       <button className="note" aria-label={`${name} note`} onClick={onNote}>
         <NotePencil weight={hasNote ? 'fill' : 'bold'} size={22} />
@@ -98,9 +92,8 @@ function HabitTile({ habit: h, wide, onNote }: { habit: Habit; wide: boolean; on
 
 function RestTile() {
   return (
-    <section className="tile workout" style={color(COLORS.cobalt)}>
+    <section className="tile workout">
       <div className="top">
-        <Couch className="icon" weight="fill" />
         <h2>Rest day</h2>
         <button className="did quiet" onClick={trainToday}>Train</button>
       </div>
@@ -113,9 +106,8 @@ function WorkoutTile() {
   const { name, done, lifts } = todaysWorkout(s)
   const [open, setOpen] = useState<string | null>(null)
   return (
-    <section className={`tile workout ${done ? 'on' : ''}`} style={color(COLORS.cobalt)}>
+    <section className={`tile workout ${done ? 'on' : ''}`}>
       <div className="top">
-        <Barbell className="icon" weight="fill" />
         <h2>{name}</h2>
         {!done && (
           <button className="swap" aria-label="Switch workout" onClick={swapWorkout}>
@@ -155,7 +147,7 @@ function WorkoutTile() {
 function NoteSheet({ habit, day, onClose }: { habit: Habit; day: string; onClose: () => void }) {
   const [text, setText] = useState(() => String(useStore.getState().docs[day]?.[`note:${habit.id}`]?.v ?? ''))
   return (
-    <Sheet label={`${habit.name} note`} color={habit.color} title={<habit.icon weight="fill" size={36} />} onClose={onClose}>
+    <Sheet label={`${habit.name} note`} title={<habit.icon weight="fill" size={36} />} onClose={onClose}>
       <textarea
         id="note" autoFocus rows={3} aria-label="Note" value={text}
         onChange={e => {

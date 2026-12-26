@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChartBar, CheckCircle, SlidersHorizontal } from '@phosphor-icons/react'
 import { endSweep, useStore } from './store'
+import { Contours } from './screens/Contours'
 import { Today } from './screens/Today'
 import { Progress } from './screens/Progress'
 import { Setup } from './screens/Setup'
@@ -16,6 +17,7 @@ export default function App() {
   const sweep = useStore(s => s.sweep)
   return (
     <>
+      <Contours />
       <main>
         {tab === 'today' && <Today />}
         {tab === 'setup' && <Setup />}
@@ -36,7 +38,7 @@ export default function App() {
           </button>
         ))}
       </nav>
-      {sweep && <div className="sweep" style={{ background: sweep }} onAnimationEnd={endSweep} />}
+      {sweep && <div className="sweep" onAnimationEnd={endSweep} />}
     </>
   )
 }

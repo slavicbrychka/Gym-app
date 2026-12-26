@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { COLORS, COMMON, CUSTOM_ICONS, DEFAULT_HABITS, HABIT_COLORS, type Habit, type SavedHabit } from './data/habits'
+import { COMMON, CUSTOM_ICONS, DEFAULT_HABITS, type Habit, type SavedHabit } from './data/habits'
+import { THEMES, type ThemeId } from './data/themes'
 import { CLUES, SPORT_SPOTS, SPOTS, spotsFor, type Spot } from './data/body'
 import type { Effort } from './data/sports'
 import { liftById, OWN, SPLITS, WEEK_PATTERNS, type PlannedLift, type Workout } from './data/workouts'
@@ -53,11 +54,13 @@ function readLocal(): Docs {
 export interface State {
   day: string
   docs: Docs
-  /** Color of the running full-screen sweep, or null. */
-  sweep: string | null
+  /** Whether the full-screen sweep is running. */
+  sweep: boolean
+  /** Whether the dark version of the color is showing. Kept up to date by look.ts. */
+  dark: boolean
 }
 
-export const useStore = create<State>(() => ({ day: dayKey(), docs: readLocal(), sweep: null }))
+export const useStore = create<State>(() => ({ day: dayKey(), docs: readLocal(), sweep: false, dark: false }))
 
 let onChange: (docId: string) => void = () => {}
 export const setOnChange = (fn: typeof onChange) => (onChange = fn)
@@ -105,6 +108,11 @@ export const goalOf = (s: State) => setting<Goal>(s, 'goal', 'cut')
 export type Look = 'auto' | 'light' | 'dark'
 export const lookOf = (s: State) => setting<Look>(s, 'look', 'auto')
 
+export function themeOf(s: State): ThemeId {
+  const id = setting<ThemeId>(s, 'theme', 'forest')
+  return id in THEMES ? id : 'forest'
+}
+
 export const savedHabits = (s: State) => setting<SavedHabit[]>(s, 'habits', DEFAULT_HABITS)
 
 /** Every habit that could be tracked: the common ones in their usual order, custom ones, then Gym. */
@@ -112,10 +120,10 @@ export function allHabits(s: State): (Habit & { on: boolean })[] {
   const saved = savedHabits(s)
   const common = COMMON.map(c => {
     const h = saved.find(x => x.id === c.id)
-    return { id: c.id, name: c.name, icon: c.icon, kind: c.kind ?? 'yesno', color: h?.color ?? c.color ?? COLORS.violet, custom: false, on: !!h?.on }
+    return { id: c.id, name: c.name, icon: c.icon, kind: c.kind ?? 'yesno', custom: false, on: !!h?.on }
   })
   const custom = saved.filter(h => h.name).map(h => ({
-    id: h.id, name: h.name!, icon: CUSTOM_ICONS[h.icon ?? 'star'] ?? CUSTOM_ICONS.star, kind: 'yesno' as const, color: h.color, custom: true, on: h.on,
+    id: h.id, name: h.name!, icon: CUSTOM_ICONS[h.icon ?? 'star'] ?? CUSTOM_ICONS.star, kind: 'yesno' as const, custom: true, on: h.on,
   }))
   return [...common.slice(0, -1), ...custom, common[common.length - 1]]
 }
@@ -255,7 +263,7 @@ export function unexplainedSoreness(s: State): { spot: Spot; formLift?: string }
 const buzz = () => navigator.vibrate?.(12)
 
 /** Runs a change, then plays the sweep if it completed the day (once per day). */
-function tap(color: string, change: () => void) {
+function tap(change: () => void) {
   buzz()
   const allDone = () => {
     const s = useStore.getState()
@@ -267,25 +275,24 @@ function tap(color: string, change: () => void) {
   const s = useStore.getState()
   if (!before && allDone() && !value(s, 'swept')) {
     put(s.day, 'swept', true)
-    setTimeout(() => useStore.setState({ sweep: color }), 250)
+    setTimeout(() => useStore.setState({ sweep: true }), 250)
   }
 }
 
-export const endSweep = () => useStore.setState({ sweep: null })
+export const endSweep = () => useStore.setState({ sweep: false })
 
 /** Picks an answer for a habit; picking the current answer again clears it. */
 export function answer(habitId: string, v: string | boolean) {
   refreshDay()
   const s = useStore.getState()
-  const color = habitsOf(s).find(h => h.id === habitId)!.color
-  tap(color, () => put(s.day, habitId, value(s, habitId) === v ? null : v))
+  tap(() => put(s.day, habitId, value(s, habitId) === v ? null : v))
 }
 
 export function toggleWorkout() {
   refreshDay()
   const s = useStore.getState()
   const t = todaysWorkout(s)
-  tap(COLORS.cobalt, () => put(s.day, 'workout', toLog({ ...t, done: !t.done })))
+  tap(() => put(s.day, 'workout', toLog({ ...t, done: !t.done })))
 }
 
 export function stepLift(liftId: string, dw: number, dr: number) {
@@ -337,16 +344,14 @@ export function setGoal(goal: Goal) {
   put('settings', 'goal', goal)
 }
 
+export function setTheme(id: ThemeId) {
+  buzz()
+  put('settings', 'theme', id)
+}
+
 export function setLook(look: Look) {
   buzz()
   put('settings', 'look', look)
-}
-
-/** The first color no other tracked habit is using, starting with the preferred one. */
-function freeColor(habits: SavedHabit[], id: string, preferred?: string): string {
-  const used = habits.filter(h => h.on && h.id !== id).map(h => h.color)
-  const options = preferred ? [preferred, ...HABIT_COLORS] : HABIT_COLORS
-  return options.find(c => !used.includes(c)) ?? HABIT_COLORS[used.length % HABIT_COLORS.length]
 }
 
 export function toggleHabit(id: string) {
@@ -354,8 +359,7 @@ export function toggleHabit(id: string) {
   const habits = savedHabits(useStore.getState())
   const cur = habits.find(h => h.id === id)
   if (cur?.on) return put('settings', 'habits', habits.map(h => (h.id === id ? { ...h, on: false } : h)))
-  const color = id === 'gym' ? COLORS.cobalt : freeColor(habits, id, cur?.color ?? COMMON.find(c => c.id === id)?.color)
-  const next = { since: useStore.getState().day, ...cur, id, color, on: true }
+  const next = { since: useStore.getState().day, ...cur, id, on: true }
   put('settings', 'habits', cur ? habits.map(h => (h.id === id ? next : h)) : [...habits, next])
 }
 
@@ -367,7 +371,7 @@ export function setCustomHabit(id: string, name: string, icon: string) {
     if (cur) put('settings', 'habits', habits.filter(h => h.id !== id))
     return
   }
-  const next = { since: useStore.getState().day, ...cur, id, name: name.trim(), icon, on: cur?.on ?? true, color: cur?.color ?? freeColor(habits, id) }
+  const next = { since: useStore.getState().day, ...cur, id, name: name.trim(), icon, on: cur?.on ?? true }
   put('settings', 'habits', cur ? habits.map(h => (h.id === id ? next : h)) : [...habits, next])
 }
 
