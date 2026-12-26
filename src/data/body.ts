@@ -45,6 +45,26 @@ export const LIFT_SPOTS: Record<string, Spot[]> = {
   cable_crunch: list('abs'),
 }
 
+/** Best guess for exercises the user typed. Null means it can't be told from the name. */
+const NAME_CLUES: [RegExp, Spot[]][] = [
+  [/calf|calves/i, list('calves')],
+  [/shrug|neck/i, list('neck shoulders upper_back')],
+  [/crunch|plank|sit.?up|\babs?\b|core|twist|hollow|rollout/i, list('abs')],
+  [/deadlift|good.?morning|swing|clean|snatch/i, list('lower_back glutes hamstrings upper_back forearms quads')],
+  [/squat|lunge|\bleg|step.?up|quad/i, list('quads glutes hamstrings lower_back')],
+  [/glute|hip|bridge|kickback/i, list('glutes hamstrings')],
+  [/hamstring|nordic/i, list('hamstrings')],
+  [/back ext|hyperext/i, list('lower_back glutes')],
+  [/tricep|skull|extension|dip/i, list('triceps')],
+  [/curl|bicep/i, list('biceps forearms')],
+  [/wrist|grip|carry|farmer/i, list('forearms shoulders')],
+  [/row|pull|\blat/i, list('upper_back biceps forearms')],
+  [/shoulder|delt|raise|overhead|arnold/i, list('shoulders triceps')],
+  [/bench|chest|push|fly|pec|press/i, list('chest shoulders triceps')],
+]
+export const spotsFor = (id: string, name: string): Spot[] | null =>
+  LIFT_SPOTS[id] ?? NAME_CLUES.find(([words]) => words.test(name))?.[1] ?? null
+
 export const SPORT_SPOTS: Record<string, Spot[]> = {
   volleyball: list('shoulders quads calves glutes knees forearms'),
   soccer: list('quads hamstrings calves glutes shins knees'),

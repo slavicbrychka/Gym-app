@@ -1,9 +1,10 @@
-import { useState, type CSSProperties } from 'react'
-import { PencilSimple, Plus, Trash } from '@phosphor-icons/react'
+import { useRef, useState, type CSSProperties } from 'react'
+import { FileText, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
 import { COLORS, CUSTOM_ICONS } from '../data/habits'
-import { AREAS, liftById, LIFTS, SPLITS, WEEK_PATTERNS } from '../data/workouts'
+import { AREAS, liftById, LIFTS, SPLITS, WEEK_PATTERNS, type Workout } from '../data/workouts'
+import { parseLift, parseSplit, writeSplit } from '../splitText'
 import {
-  allHabits, goalOf, lookOf, savedHabits, setCustomHabit, setGoal, setLook, setSplit, setTrainingDays, setWorkoutLifts, splitId,
+  allHabits, deleteMySplit, goalOf, lookOf, mySplit, mySplitNow, ownLifts, savedHabits, setCustomHabit, setGoal, setLook, setMySplit, setSplit, setTrainingDays, setWorkoutLifts, splitId,
   toggleHabit, trainingDays, useStore, workoutsOf,
 } from '../store'
 import { Sheet } from './Sheet'
@@ -22,6 +23,8 @@ export function Setup() {
   const goal = goalOf(s)
   const days = trainingDays(s)
   const current = splitId(s)
+  const [writing, setWriting] = useState(false)
+  const mine = mySplit(s)
   const [allSplits, setAllSplits] = useState(false)
   // Splits that suit the chosen number of days, plus whichever is in use. "More" adds the rest below.
   const suits = SPLITS.filter(x => x.suits.includes(days.length) || x.id === current)
@@ -88,6 +91,16 @@ export function Setup() {
 
           <h2>Split</h2>
           <div className="stack">
+            {mine && (
+              <button className={`tile row ${current === 'mine' ? 'on' : ''}`} aria-pressed={current === 'mine'} onClick={() => setSplit('mine')}>
+                <b>My split</b>
+                <span>{mine.workouts.map(w => w.name).join(', ')}</span>
+              </button>
+            )}
+            <button className="tile row write" onClick={() => setWriting(true)}>
+              <PencilSimple className="icon" weight="fill" />
+              <b>{mine ? 'Edit my split' : 'Type or import'}</b>
+            </button>
             {splits.map(x => (
               <button key={x.id} className={`tile row ${x.id === current ? 'on' : ''}`} aria-pressed={x.id === current} onClick={() => setSplit(x.id)}>
                 <b>{x.name}</b>
@@ -121,6 +134,7 @@ export function Setup() {
       </div>
 
       {customId && <CustomSheet id={customId} onClose={() => setCustomId(null)} />}
+      {writing && <MySplitSheet onClose={() => setWriting(false)} />}
       {workoutId && <WorkoutSheet id={workoutId} onClose={() => setWorkoutId(null)} />}
     </>
   )
@@ -162,13 +176,79 @@ function CustomSheet({ id, onClose }: { id: string; onClose: () => void }) {
   )
 }
 
+const EXAMPLE = 'Push\nBench 3x8 135\nOverhead 3x8 85\n\nPull\nRow 3x8 115\nCurl 3x10'
+
+/** One text box for typing or importing a split. Whatever it understands is shown below and saved right away. */
+function MySplitSheet({ onClose }: { onClose: () => void }) {
+  const [text, setText] = useState(() => writeSplit(mySplitNow(useStore.getState())))
+  const [error, setError] = useState('')
+  const file = useRef<HTMLInputElement>(null)
+  const saved = mySplit(useStore())
+
+  function change(next: string, imported = false) {
+    const { workouts, days } = parseSplit(next)
+    // A file with nothing usable leaves the current split alone.
+    if (imported && !workouts.length) return setError('No workouts in that file')
+    setError('')
+    setText(next)
+    if (workouts.length) setMySplit(workouts, imported ? days : [])
+  }
+
+  const understood: Workout[] = parseSplit(text).workouts
+  return (
+    <Sheet label="My split" color={COLORS.cobalt} title="My split" onClose={onClose}>
+      <button className="import" onClick={() => file.current?.click()}><FileText weight="fill" size={26} /> Import file</button>
+      <input
+        ref={file} id="split-file" type="file" accept=".txt,.md,.csv,text/*" hidden aria-label="Split file"
+        onChange={async e => {
+          const picked = e.target.files?.[0]
+          e.target.value = '' // so picking the same file again works
+          if (!picked) return
+          if (picked.size > 200_000) return setError('That file is too big')
+          try {
+            change(await picked.text(), true)
+          } catch {
+            setError('Couldn’t read that file')
+          }
+        }}
+      />
+      {error && <p className="error" role="alert">{error}</p>}
+      <textarea
+        id="split-text" rows={9} aria-label="My split" placeholder={EXAMPLE} value={text}
+        autoCapitalize="sentences" autoCorrect="off" spellCheck={false} onChange={e => change(e.target.value)}
+      />
+      {understood.map(w => (
+        <div key={w.id} className="clue">
+          <b>{w.name}</b>
+          <ul>
+            {w.lifts.map(l => (
+              <li key={l.id}>{liftById(l.id)?.name}, {l.sets} sets{l.r ? ` of ${l.r}` : ''}{l.w ? `, ${l.w} lb` : ''}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {saved && <button className="remove" onClick={() => { deleteMySplit(); onClose() }}><Trash weight="fill" size={24} /> Delete</button>}
+    </Sheet>
+  )
+}
+
 function WorkoutSheet({ id, onClose }: { id: string; onClose: () => void }) {
-  const w = workoutsOf(useStore()).find(x => x.id === id)
+  const s = useStore()
+  const [typed, setTyped] = useState('')
+  const w = workoutsOf(s).find(x => x.id === id)
   if (!w) return null
   const toggle = (lift: string) => {
     const has = w.lifts.some(l => l.id === lift)
     if (has && w.lifts.length === 1) return // a workout keeps at least one exercise
     setWorkoutLifts(id, has ? w.lifts.filter(l => l.id !== lift) : [...w.lifts, { id: lift, sets: 3 }])
+  }
+  const own = ownLifts(s)
+  const add = () => {
+    const lift = parseLift(typed)
+    if (!lift) return
+    const { hasNumbers: _, ...planned } = lift
+    if (!w.lifts.some(l => l.id.toLowerCase() === planned.id.toLowerCase())) setWorkoutLifts(id, [...w.lifts, planned])
+    setTyped('')
   }
   return (
     <Sheet label={w.name} color={COLORS.cobalt} title={w.name} onClose={onClose}>
@@ -184,6 +264,18 @@ function WorkoutSheet({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
         )
       })}
+      <form className="own" onSubmit={e => { e.preventDefault(); add() }}>
+        <input id="own-lift" placeholder="Type your own" autoComplete="off" enterKeyHint="done" aria-label="Your own exercise" value={typed} onChange={e => setTyped(e.target.value)} />
+        <button aria-label="Add exercise"><Plus weight="bold" size={24} /></button>
+      </form>
+      {own.length > 0 && (
+        <div>
+          <h3>Mine</h3>
+          <div className="pills">
+            {own.map(o => <button key={o} aria-pressed={w.lifts.some(x => x.id === o)} onClick={() => toggle(o)}>{liftById(o)?.name}</button>)}
+          </div>
+        </div>
+      )}
       {AREAS.map(a => (
         <div key={a}>
           <h3>{a}</h3>

@@ -5,44 +5,50 @@ export interface Lift {
   /** Starting values, used until there is a logged session to copy from. 0 lb = bodyweight. */
   weight: number
   reps: number
+  /** Other names people write for it. */
+  aka: string[]
 }
 
-const L = (id: string, name: string, area: string, weight: number, reps: number): Lift => ({ id, name, area, weight, reps })
+const L = (id: string, name: string, area: string, weight: number, reps: number, aka: string): Lift => ({ id, name, area, weight, reps, aka: aka.split('|') })
 
 export const LIFTS: Lift[] = [
-  L('bench_press', 'Bench', 'Chest', 135, 8),
-  L('incline_db_press', 'Incline DB', 'Chest', 45, 10),
-  L('machine_press', 'Chest press', 'Chest', 100, 10),
-  L('cable_fly', 'Cable fly', 'Chest', 25, 12),
-  L('push_up', 'Push-up', 'Chest', 0, 15),
-  L('pull_up', 'Pull-up', 'Back', 0, 8),
-  L('barbell_row', 'Row', 'Back', 115, 8),
-  L('lat_pulldown', 'Pulldown', 'Back', 110, 10),
-  L('cable_row', 'Cable row', 'Back', 110, 10),
-  L('deadlift', 'Deadlift', 'Back', 225, 5),
-  L('ohp', 'Overhead', 'Shoulders', 85, 8),
-  L('db_shoulder_press', 'DB press', 'Shoulders', 40, 10),
-  L('lateral_raise', 'Lateral raise', 'Shoulders', 15, 12),
-  L('face_pull', 'Face pull', 'Shoulders', 40, 15),
-  L('barbell_curl', 'Curl', 'Arms', 55, 10),
-  L('hammer_curl', 'Hammer curl', 'Arms', 25, 10),
-  L('tricep_pushdown', 'Pushdown', 'Arms', 45, 12),
-  L('tricep_dip', 'Dip', 'Arms', 0, 10),
-  L('squat', 'Squat', 'Legs', 185, 6),
-  L('rdl', 'RDL', 'Legs', 155, 8),
-  L('leg_press', 'Leg press', 'Legs', 270, 10),
-  L('lunge', 'Lunge', 'Legs', 30, 10),
-  L('leg_extension', 'Leg extension', 'Legs', 90, 12),
-  L('leg_curl', 'Leg curl', 'Legs', 80, 12),
-  L('hip_thrust', 'Hip thrust', 'Legs', 185, 10),
-  L('calf_raise', 'Calf raise', 'Legs', 90, 15),
-  L('hanging_leg_raise', 'Leg raise', 'Core', 0, 12),
-  L('cable_crunch', 'Cable crunch', 'Core', 60, 15),
+  L('bench_press', 'Bench', 'Chest', 135, 8, 'bench press|flat bench|flat bench press|chest bench press'),
+  L('incline_db_press', 'Incline DB', 'Chest', 45, 10, 'incline dumbbell press|incline db press|incline press|incline bench|incline bench press|incline dumbbell bench press'),
+  L('machine_press', 'Chest press', 'Chest', 100, 10, 'machine chest press|machine press'),
+  L('cable_fly', 'Cable fly', 'Chest', 25, 12, 'cable crossover|chest fly|cable flye|pec fly|pec deck'),
+  L('push_up', 'Push-up', 'Chest', 0, 15, 'pushup|press up'),
+  L('pull_up', 'Pull-up', 'Back', 0, 8, 'pullup|chin up|chinup'),
+  L('barbell_row', 'Row', 'Back', 115, 8, 'bent over row|bent row|rows'),
+  L('lat_pulldown', 'Pulldown', 'Back', 110, 10, 'lat pull down|pull down'),
+  L('cable_row', 'Cable row', 'Back', 110, 10, 'seated row|seated cable row'),
+  L('deadlift', 'Deadlift', 'Back', 225, 5, 'conventional deadlift|dl'),
+  L('ohp', 'Overhead', 'Shoulders', 85, 8, 'overhead press|shoulder press|military press|strict press'),
+  L('db_shoulder_press', 'DB press', 'Shoulders', 40, 10, 'dumbbell shoulder press|db shoulder press|seated dumbbell press'),
+  L('lateral_raise', 'Lateral raise', 'Shoulders', 15, 12, 'lat raise|side raise|side lateral raise|db lateral raise|dumbbell lateral raise|side lateral'),
+  L('face_pull', 'Face pull', 'Shoulders', 40, 15, 'facepull'),
+  L('barbell_curl', 'Curl', 'Arms', 55, 10, 'bicep curl|biceps curl'),
+  L('hammer_curl', 'Hammer curl', 'Arms', 25, 10, 'db hammer curl|dumbbell hammer curl'),
+  L('tricep_pushdown', 'Pushdown', 'Arms', 45, 12, 'tricep pushdown|triceps pushdown|cable pushdown|rope pushdown|tricep push down|push down'),
+  L('tricep_dip', 'Dip', 'Arms', 0, 10, 'dips|tricep dip|triceps dip'),
+  L('squat', 'Squat', 'Legs', 185, 6, 'back squat|squats'),
+  L('rdl', 'RDL', 'Legs', 155, 8, 'romanian deadlift'),
+  L('leg_press', 'Leg press', 'Legs', 270, 10, 'legpress'),
+  L('lunge', 'Lunge', 'Legs', 30, 10, 'walking lunge|db lunge|dumbbell lunge'),
+  L('leg_extension', 'Leg extension', 'Legs', 90, 12, 'quad extension'),
+  L('leg_curl', 'Leg curl', 'Legs', 80, 12, 'hamstring curl|lying leg curl|seated leg curl'),
+  L('hip_thrust', 'Hip thrust', 'Legs', 185, 10, 'hip thruster'),
+  L('calf_raise', 'Calf raise', 'Legs', 90, 15, 'standing calf raise|seated calf raise|calves'),
+  L('hanging_leg_raise', 'Leg raise', 'Core', 0, 12, 'hanging leg raise|leg raises'),
+  L('cable_crunch', 'Cable crunch', 'Core', 60, 15, 'cable crunches'),
 ]
 export const AREAS = [...new Set(LIFTS.map(l => l.area))]
-export const liftById = (id: string) => LIFTS.find(l => l.id === id)
+/** Exercises the user typed themselves have the id "my:" plus their name, so nothing else needs storing. */
+export const OWN = 'my:'
+export const liftById = (id: string): Lift | undefined =>
+  id.startsWith(OWN) ? { id, name: id.slice(OWN.length), area: 'Mine', weight: 0, reps: 10, aka: [] } : LIFTS.find(l => l.id === id)
 
-export interface PlannedLift { id: string; sets: number }
+/** Weight and reps are only set when the user wrote them down. */
+export interface PlannedLift { id: string; sets: number; w?: number; r?: number }
 export interface Workout { id: string; name: string; lifts: PlannedLift[] }
 export interface Split {
   id: string

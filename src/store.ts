@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { COLORS, COMMON, CUSTOM_ICONS, DEFAULT_HABITS, HABIT_COLORS, type Habit, type SavedHabit } from './data/habits'
-import { CLUES, LIFT_SPOTS, SPORT_SPOTS, SPOTS, type Spot } from './data/body'
+import { CLUES, SPORT_SPOTS, SPOTS, spotsFor, type Spot } from './data/body'
 import type { Effort } from './data/sports'
-import { liftById, SPLITS, WEEK_PATTERNS, type PlannedLift, type Workout } from './data/workouts'
+import { liftById, OWN, SPLITS, WEEK_PATTERNS, type PlannedLift, type Workout } from './data/workouts'
 
 /**
  * Data is a set of small documents: one per day ("2026-01-31") plus "settings".
@@ -126,8 +126,14 @@ export const habitsOf = (s: State): Habit[] => allHabits(s).filter(h => h.on)
 export const trainingDays = (s: State) => setting(s, 'days', WEEK_PATTERNS[3])
 export const splitId = (s: State) => setting(s, 'split', 'ppl')
 
+/** The split the user typed or imported. `day` is when they last did, and with it wrote down any weights. */
+export interface MySplit { day: string; workouts: Workout[] }
+export const mySplit = (s: State) => setting<MySplit | null>(s, 'mine', null)
+
 /** The split's workouts with the user's edits. Edits are kept per split, so switching back restores them. */
 export function workoutsOf(s: State, id = splitId(s)): Workout[] {
+  const mine = mySplit(s)
+  if (id === 'mine' && mine) return mine.workouts
   const split = SPLITS.find(x => x.id === id) ?? SPLITS[0]
   const edits = setting<Record<string, PlannedLift[]>>(s, `plan:${split.id}`, {})
   return split.workouts.map(w => ({ ...w, lifts: edits[w.id] ?? w.lifts }))
@@ -142,13 +148,44 @@ export function isRestDay(s: State, day = s.day): boolean {
 /** Habits that count toward a day's ring. */
 export const habitsOn = (s: State, day = s.day) => habitsOf(s).filter(h => h.kind !== 'gym' || !isRestDay(s, day))
 
-function pastWorkouts(s: State): WorkoutLog[] {
+function pastWorkouts(s: State): (WorkoutLog & { day: string })[] {
   return Object.keys(s.docs)
     .filter(id => DAY_ID.test(id) && id < s.day)
     .sort()
     .reverse()
-    .map(id => s.docs[id].workout?.v as WorkoutLog | undefined)
-    .filter((w): w is WorkoutLog => !!w?.done)
+    .map(day => ({ ...(s.docs[day].workout?.v as WorkoutLog | undefined), day }) as WorkoutLog & { day: string })
+    .filter(w => w.done)
+}
+
+/** Fills in weight and reps: the last session, unless the user has written newer numbers since, else starting values. */
+function withNumbers(s: State, planned: PlannedLift[]) {
+  const past = pastWorkouts(s)
+  const written = splitId(s) === 'mine' ? mySplit(s)?.day ?? '' : ''
+  return planned.map(({ id, sets, w, r }) => {
+    const session = past.find(p => p.lifts[id])
+    const last = session?.lifts[id]
+    const start = liftById(id)
+    const newer = !session || session.day < written
+    return {
+      id, name: start?.name ?? id, s: sets,
+      w: (newer ? w : undefined) ?? last?.w ?? w ?? start?.weight ?? 0,
+      r: (newer ? r : undefined) ?? last?.r ?? r ?? start?.reps ?? 8,
+    }
+  })
+}
+
+/** The user's split with today's numbers, ready to be edited as text. */
+export const mySplitNow = (s: State): Workout[] =>
+  (mySplit(s)?.workouts ?? []).map(w => ({ ...w, lifts: withNumbers(s, w.lifts).map(l => ({ id: l.id, sets: l.s, w: l.w, r: l.r })) }))
+
+/** Every exercise the user has typed that is still in a workout or in their history. */
+export function ownLifts(s: State): string[] {
+  const ids = new Set<string>()
+  const add = (id: string) => id.startsWith(OWN) && ids.add(id)
+  mySplit(s)?.workouts.forEach(w => w.lifts.forEach(l => add(l.id)))
+  for (const x of SPLITS) workoutsOf(s, x.id).forEach(w => w.lifts.forEach(l => add(l.id)))
+  for (const p of pastWorkouts(s)) Object.keys(p.lifts).forEach(add)
+  return [...ids].sort()
 }
 
 export interface TodaysWorkout {
@@ -173,10 +210,9 @@ export function todaysWorkout(s: State): TodaysWorkout {
   const lastDone = past.find(p => workouts.some(w => w.id === p.id))
   const lastIndex = workouts.findIndex(w => w.id === lastDone?.id)
   const workout = workouts.find(w => w.id === log?.id) ?? workouts[(lastIndex + 1) % workouts.length]
-  const lifts = workout.lifts.map(({ id, sets }) => {
-    const from = log?.lifts[id] ?? past.find(p => p.lifts[id])?.lifts[id]
-    const start = liftById(id)
-    return { id, name: nameOf(id), w: from?.w ?? start?.weight ?? 0, r: from?.r ?? start?.reps ?? 8, s: sets }
+  const lifts = withNumbers(s, workout.lifts).map(l => {
+    const draft = log?.lifts[l.id]
+    return draft ? { ...l, w: draft.w, r: draft.r } : l
   })
   return { id: workout.id, name: workout.name, done: false, lifts }
 }
@@ -207,7 +243,8 @@ export function unexplainedSoreness(s: State): { spot: Spot; formLift?: string }
     if (log?.done) for (const id in log.lifts) lifts.add(id)
     for (const sport in SPORT_SPOTS) if (doc[`sport:${sport}`]?.v) SPORT_SPOTS[sport].forEach(x => worked.add(x))
   }
-  lifts.forEach(id => LIFT_SPOTS[id]?.forEach(x => worked.add(x)))
+  // An exercise whose muscles can't be told from its name could explain anything, so it never raises a question.
+  lifts.forEach(id => (spotsFor(id, liftById(id)?.name ?? id) ?? SPOTS).forEach(x => worked.add(x)))
   return soreSpots(s)
     .filter(spot => !worked.has(spot))
     .map(spot => ({ spot, formLift: CLUES[spot].lifts.find(id => lifts.has(id)) }))
@@ -344,10 +381,28 @@ export function setSplit(id: string) {
   put('settings', 'split', id)
 }
 
+/** Saves the user's own split and switches to it. */
+export function setMySplit(workouts: Workout[], days: number[] = []) {
+  refreshDay()
+  const s = useStore.getState()
+  put('settings', 'mine', { day: s.day, workouts } satisfies MySplit)
+  if (splitId(s) !== 'mine') put('settings', 'split', 'mine')
+  if (days.length) put('settings', 'days', days)
+}
+
+export function deleteMySplit() {
+  put('settings', 'mine', null)
+  if (splitId(useStore.getState()) === 'mine') put('settings', 'split', 'ppl')
+}
+
 export function setWorkoutLifts(workoutId: string, lifts: PlannedLift[]) {
   const s = useStore.getState()
-  const key = `plan:${splitId(s)}`
   buzz()
+  const mine = mySplit(s)
+  if (splitId(s) === 'mine' && mine) {
+    return put('settings', 'mine', { ...mine, workouts: mine.workouts.map(w => (w.id === workoutId ? { ...w, lifts } : w)) })
+  }
+  const key = `plan:${splitId(s)}`
   put('settings', key, { ...setting<Record<string, PlannedLift[]>>(s, key, {}), [workoutId]: lifts })
 }
 
