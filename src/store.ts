@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { HABITS, WORKOUTS, type Lift, type Workout } from './data/sample'
+import { COLORS, COMMON, CUSTOM_ICONS, DEFAULT_HABITS, HABIT_COLORS, type Habit, type SavedHabit } from './data/habits'
+import { liftById, SPLITS, WEEK_PATTERNS, type PlannedLift, type Workout } from './data/workouts'
 
 /**
  * Data is a set of small documents: one per day ("2026-01-31") plus "settings".
@@ -10,9 +11,11 @@ export type Entry = { v: unknown; at: number }
 export type Doc = Record<string, Entry>
 export type Docs = Record<string, Doc>
 
-export type LiftLog = Record<string, { w: number; r: number }>
+/** Weight, reps and sets for each lift. */
+export type LiftLog = Record<string, { w: number; r: number; s?: number }>
 export interface WorkoutLog {
   id: string
+  name?: string
   done: boolean
   lifts: LiftLog
 }
@@ -92,8 +95,47 @@ function put(docId: string, key: string, v: unknown) {
 
 export const value = (s: State, key: string) => s.docs[s.day]?.[key]?.v
 
+const setting = <T,>(s: State, key: string, fallback: T) => (s.docs.settings?.[key]?.v as T) ?? fallback
+
 export type Goal = 'cut' | 'bulk'
-export const goalOf = (s: State) => (s.docs.settings?.goal?.v as Goal) ?? 'cut'
+export const goalOf = (s: State) => setting<Goal>(s, 'goal', 'cut')
+
+export const savedHabits = (s: State) => setting<SavedHabit[]>(s, 'habits', DEFAULT_HABITS)
+
+/** Every habit that could be tracked: the common ones in their usual order, custom ones, then Gym. */
+export function allHabits(s: State): (Habit & { on: boolean })[] {
+  const saved = savedHabits(s)
+  const common = COMMON.map(c => {
+    const h = saved.find(x => x.id === c.id)
+    return { id: c.id, name: c.name, icon: c.icon, kind: c.kind ?? 'yesno', color: h?.color ?? c.color ?? COLORS.violet, custom: false, on: !!h?.on }
+  })
+  const custom = saved.filter(h => h.name).map(h => ({
+    id: h.id, name: h.name!, icon: CUSTOM_ICONS[h.icon ?? 'star'] ?? CUSTOM_ICONS.star, kind: 'yesno' as const, color: h.color, custom: true, on: h.on,
+  }))
+  return [...common.slice(0, -1), ...custom, common[common.length - 1]]
+}
+
+export const habitsOf = (s: State): Habit[] => allHabits(s).filter(h => h.on)
+
+/** Training weekdays, 0 = Sunday. */
+export const trainingDays = (s: State) => setting(s, 'days', WEEK_PATTERNS[3])
+export const splitId = (s: State) => setting(s, 'split', 'ppl')
+
+/** The split's workouts with the user's edits. Edits are kept per split, so switching back restores them. */
+export function workoutsOf(s: State, id = splitId(s)): Workout[] {
+  const split = SPLITS.find(x => x.id === id) ?? SPLITS[0]
+  const edits = setting<Record<string, PlannedLift[]>>(s, `plan:${split.id}`, {})
+  return split.workouts.map(w => ({ ...w, lifts: edits[w.id] ?? w.lifts }))
+}
+
+/** A day with no training planned. Training anyway simply turns it back into a gym day. */
+export function isRestDay(s: State): boolean {
+  const [y, m, d] = s.day.split('-').map(Number)
+  return !trainingDays(s).includes(new Date(y, m - 1, d).getDay()) && !value(s, 'train') && !isDone(s, 'gym')
+}
+
+/** Habits that count toward today's ring. */
+export const todaysHabits = (s: State) => habitsOf(s).filter(h => h.kind !== 'gym' || !isRestDay(s))
 
 function pastWorkouts(s: State): WorkoutLog[] {
   return Object.keys(s.docs)
@@ -105,24 +147,38 @@ function pastWorkouts(s: State): WorkoutLog[] {
 }
 
 export interface TodaysWorkout {
-  workout: Workout
+  id: string
+  name: string
   done: boolean
-  lifts: LiftLog
+  lifts: { id: string; name: string; w: number; r: number; s: number }[]
 }
 
-/** Today's workout as it would be logged right now: today's changes, else last session, else sample. */
+/** Today's workout as it would be logged right now: today's changes, else last session, else starting values. */
 export function todaysWorkout(s: State): TodaysWorkout {
   const log = value(s, 'workout') as WorkoutLog | undefined
-  const past = pastWorkouts(s)
-  const lastIndex = WORKOUTS.findIndex(w => w.id === past[0]?.id)
-  const workout = WORKOUTS.find(w => w.id === log?.id) ?? WORKOUTS[(lastIndex + 1) % WORKOUTS.length]
-  const last = (l: Lift) => past.find(p => p.lifts[l.id])?.lifts[l.id]
-  const lifts: LiftLog = {}
-  for (const l of workout.lifts) {
-    lifts[l.id] = log?.lifts[l.id] ?? last(l) ?? { w: l.weight, r: l.reps }
+  const nameOf = (id: string) => liftById(id)?.name ?? id
+  if (log?.done) {
+    // A finished workout shows what was logged, even if the plan has changed since.
+    const name = log.name ?? SPLITS.flatMap(x => x.workouts).find(w => w.id === log.id)?.name ?? 'Gym'
+    const lifts = Object.entries(log.lifts).map(([id, l]) => ({ id, name: nameOf(id), w: l.w, r: l.r, s: l.s ?? 3 }))
+    return { id: log.id, name, done: true, lifts }
   }
-  return { workout, done: !!log?.done, lifts }
+  const workouts = workoutsOf(s)
+  const past = pastWorkouts(s)
+  const lastDone = past.find(p => workouts.some(w => w.id === p.id))
+  const lastIndex = workouts.findIndex(w => w.id === lastDone?.id)
+  const workout = workouts.find(w => w.id === log?.id) ?? workouts[(lastIndex + 1) % workouts.length]
+  const lifts = workout.lifts.map(({ id, sets }) => {
+    const from = log?.lifts[id] ?? past.find(p => p.lifts[id])?.lifts[id]
+    const start = liftById(id)
+    return { id, name: nameOf(id), w: from?.w ?? start?.weight ?? 0, r: from?.r ?? start?.reps ?? 8, s: sets }
+  })
+  return { id: workout.id, name: workout.name, done: false, lifts }
 }
+
+const toLog = (t: TodaysWorkout): WorkoutLog => ({
+  id: t.id, name: t.name, done: t.done, lifts: Object.fromEntries(t.lifts.map(l => [l.id, { w: l.w, r: l.r, s: l.s }])),
+})
 
 export function isDone(s: State, habitId: string): boolean {
   if (habitId === 'gym') return !!(value(s, 'workout') as WorkoutLog | undefined)?.done
@@ -137,7 +193,11 @@ const buzz = () => navigator.vibrate?.(12)
 /** Runs a change, then plays the sweep if it completed the day (once per day). */
 function tap(color: string, change: () => void) {
   buzz()
-  const allDone = () => HABITS.every(h => isDone(useStore.getState(), h.id))
+  const allDone = () => {
+    const s = useStore.getState()
+    const habits = todaysHabits(s)
+    return habits.length > 0 && habits.every(h => isDone(s, h.id))
+  }
   const before = allDone()
   change()
   const s = useStore.getState()
@@ -153,7 +213,7 @@ export const endSweep = () => useStore.setState({ sweep: null })
 export function answer(habitId: string, v: string | boolean) {
   refreshDay()
   const s = useStore.getState()
-  const color = HABITS.find(h => h.id === habitId)!.color
+  const color = habitsOf(s).find(h => h.id === habitId)!.color
   tap(color, () => put(s.day, habitId, value(s, habitId) === v ? null : v))
 }
 
@@ -161,19 +221,23 @@ export function toggleWorkout() {
   refreshDay()
   const s = useStore.getState()
   const t = todaysWorkout(s)
-  const color = HABITS.find(h => h.id === 'gym')!.color
-  tap(color, () => put(s.day, 'workout', { id: t.workout.id, done: !t.done, lifts: t.lifts }))
+  tap(COLORS.cobalt, () => put(s.day, 'workout', toLog({ ...t, done: !t.done })))
 }
 
 export function stepLift(liftId: string, dw: number, dr: number) {
   refreshDay()
   const s = useStore.getState()
   const t = todaysWorkout(s)
-  const cur = t.lifts[liftId]
-  if (!cur) return
   buzz()
-  const next = { w: Math.max(0, cur.w + dw), r: Math.max(1, cur.r + dr) }
-  put(s.day, 'workout', { id: t.workout.id, done: t.done, lifts: { ...t.lifts, [liftId]: next } })
+  const lifts = t.lifts.map(l => (l.id === liftId ? { ...l, w: Math.max(0, l.w + dw), r: Math.max(1, l.r + dr) } : l))
+  put(s.day, 'workout', toLog({ ...t, lifts }))
+}
+
+/** Shows the workout on a rest day. */
+export function trainToday() {
+  refreshDay()
+  buzz()
+  put(useStore.getState().day, 'train', true)
 }
 
 export function swapWorkout() {
@@ -181,7 +245,8 @@ export function swapWorkout() {
   const s = useStore.getState()
   const t = todaysWorkout(s)
   buzz()
-  const next = WORKOUTS[(WORKOUTS.indexOf(t.workout) + 1) % WORKOUTS.length]
+  const workouts = workoutsOf(s)
+  const next = workouts[(workouts.findIndex(w => w.id === t.id) + 1) % workouts.length]
   put(s.day, 'workout', { id: next.id, done: false, lifts: {} })
 }
 
@@ -190,6 +255,52 @@ export const setNote = (day: string, habitId: string, text: string) => put(day, 
 export function setGoal(goal: Goal) {
   buzz()
   put('settings', 'goal', goal)
+}
+
+/** The first color no other tracked habit is using, starting with the preferred one. */
+function freeColor(habits: SavedHabit[], id: string, preferred?: string): string {
+  const used = habits.filter(h => h.on && h.id !== id).map(h => h.color)
+  const options = preferred ? [preferred, ...HABIT_COLORS] : HABIT_COLORS
+  return options.find(c => !used.includes(c)) ?? HABIT_COLORS[used.length % HABIT_COLORS.length]
+}
+
+export function toggleHabit(id: string) {
+  buzz()
+  const habits = savedHabits(useStore.getState())
+  const cur = habits.find(h => h.id === id)
+  if (cur?.on) return put('settings', 'habits', habits.map(h => (h.id === id ? { ...h, on: false } : h)))
+  const color = id === 'gym' ? COLORS.cobalt : freeColor(habits, id, cur?.color ?? COMMON.find(c => c.id === id)?.color)
+  const next = { ...cur, id, color, on: true }
+  put('settings', 'habits', cur ? habits.map(h => (h.id === id ? next : h)) : [...habits, next])
+}
+
+/** Adds or changes a custom habit. An empty name removes it. */
+export function setCustomHabit(id: string, name: string, icon: string) {
+  const habits = savedHabits(useStore.getState())
+  const cur = habits.find(h => h.id === id)
+  if (!name.trim()) {
+    if (cur) put('settings', 'habits', habits.filter(h => h.id !== id))
+    return
+  }
+  const next = { id, name: name.trim(), icon, on: cur?.on ?? true, color: cur?.color ?? freeColor(habits, id) }
+  put('settings', 'habits', cur ? habits.map(h => (h.id === id ? next : h)) : [...habits, next])
+}
+
+export function setTrainingDays(days: number[]) {
+  buzz()
+  put('settings', 'days', days)
+}
+
+export function setSplit(id: string) {
+  buzz()
+  put('settings', 'split', id)
+}
+
+export function setWorkoutLifts(workoutId: string, lifts: PlannedLift[]) {
+  const s = useStore.getState()
+  const key = `plan:${splitId(s)}`
+  buzz()
+  put('settings', key, { ...setting<Record<string, PlannedLift[]>>(s, key, {}), [workoutId]: lifts })
 }
 
 /** Moves to the new day if the app was left open overnight. */

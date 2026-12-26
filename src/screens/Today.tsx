@@ -1,14 +1,21 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowsClockwise, Barbell, Check, Minus, NotePencil, Plus, X } from '@phosphor-icons/react'
-import { HABITS, SLEEP_RANGES, type Habit } from '../data/sample'
+import { ArrowsClockwise, Barbell, Check, Couch, NotePencil } from '@phosphor-icons/react'
+import { COLORS, SLEEP_RANGES, type Habit } from '../data/habits'
 import {
-  answer, goalOf, isDone, setNote, stepLift, swapWorkout, todaysWorkout, toggleWorkout, useStore, value,
+  answer, goalOf, habitsOf, isDone, isRestDay, setNote, stepLift, swapWorkout, todaysHabits, todaysWorkout,
+  toggleWorkout, trainToday, useStore, value,
 } from '../store'
+import { Sheet } from './Sheet'
+import { Stepper } from './Stepper'
 
 const color = (c: string) => ({ '--c': c }) as CSSProperties
 
 export function Today() {
-  const day = useStore(s => s.day)
+  const s = useStore()
+  const day = s.day
+  const habits = habitsOf(s)
+  // With an odd number of half-width tiles, the last one takes the full row.
+  const wide = habits.filter(h => h.kind !== 'sleep').length % 2 ? habits[habits.length - 1].id : null
   const [noting, setNoting] = useState<{ habit: Habit; day: string } | null>(null)
   const [y, m, d] = day.split('-').map(Number)
   const weekday = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long' })
@@ -19,10 +26,10 @@ export function Today() {
         <Ring />
       </header>
       <div className="grid">
-        {HABITS.map(h => (
-          <HabitTile key={h.id} habit={h} onNote={() => setNoting({ habit: h, day })} />
+        {habits.map(h => (
+          <HabitTile key={h.id} habit={h} wide={h.id === wide} onNote={() => setNoting({ habit: h, day })} />
         ))}
-        <WorkoutTile />
+        {habits.some(h => h.kind === 'gym') && (isRestDay(s) ? <RestTile /> : <WorkoutTile />)}
       </div>
       {noting && <NoteSheet {...noting} onClose={() => setNoting(null)} />}
     </>
@@ -32,14 +39,15 @@ export function Today() {
 /** One segment per habit; each lights up in its habit's color. */
 function Ring() {
   const s = useStore()
-  const done = HABITS.filter(h => isDone(s, h.id)).length
-  const n = HABITS.length
+  const habits = todaysHabits(s)
+  const done = habits.filter(h => isDone(s, h.id)).length
+  const n = habits.length
   const seg = 100 / n
-  const gap = 5
+  const gap = Math.min(5, seg * 0.3)
   return (
     <div className="ring" role="img" aria-label={`${done} of ${n} done`}>
       <svg viewBox="0 0 64 64">
-        {HABITS.map((h, i) => (
+        {habits.map((h, i) => (
           <circle
             key={h.id} cx="32" cy="32" r="27" pathLength={100}
             style={{ stroke: isDone(s, h.id) ? h.color : '#CDD4DC' }}
@@ -53,7 +61,7 @@ function Ring() {
   )
 }
 
-function HabitTile({ habit: h, onNote }: { habit: Habit; onNote: () => void }) {
+function HabitTile({ habit: h, wide, onNote }: { habit: Habit; wide: boolean; onNote: () => void }) {
   const on = useStore(s => isDone(s, h.id))
   const v = useStore(s => value(s, h.id))
   const goal = useStore(goalOf)
@@ -82,7 +90,7 @@ function HabitTile({ habit: h, onNote }: { habit: Habit; onNote: () => void }) {
   }
 
   return (
-    <section className={`tile habit ${h.kind} ${on ? 'on' : ''}`} style={color(h.color)}>
+    <section className={`tile habit ${h.kind} ${wide ? 'wide' : ''} ${on ? 'on' : ''}`} style={color(h.color)}>
       {main}
       <div className="face">
         <h.icon className="icon" weight="fill" />
@@ -96,16 +104,27 @@ function HabitTile({ habit: h, onNote }: { habit: Habit; onNote: () => void }) {
   )
 }
 
+function RestTile() {
+  return (
+    <section className="tile workout" style={color(COLORS.cobalt)}>
+      <div className="top">
+        <Couch className="icon" weight="fill" />
+        <h2>Rest day</h2>
+        <button className="did quiet" onClick={trainToday}>Train</button>
+      </div>
+    </section>
+  )
+}
+
 function WorkoutTile() {
   const s = useStore()
-  const { workout, done, lifts } = todaysWorkout(s)
+  const { name, done, lifts } = todaysWorkout(s)
   const [open, setOpen] = useState<string | null>(null)
-  const gym = HABITS.find(h => h.kind === 'gym')!
   return (
-    <section className={`tile workout ${done ? 'on' : ''}`} style={color(gym.color)}>
+    <section className={`tile workout ${done ? 'on' : ''}`} style={color(COLORS.cobalt)}>
       <div className="top">
         <Barbell className="icon" weight="fill" />
-        <h2>{workout.name}</h2>
+        <h2>{name}</h2>
         {!done && (
           <button className="swap" aria-label="Switch workout" onClick={swapWorkout}>
             <ArrowsClockwise weight="bold" size={24} />
@@ -116,15 +135,15 @@ function WorkoutTile() {
         </button>
       </div>
       <ul>
-        {workout.lifts.map(l => {
-          const { w, r } = lifts[l.id]
+        {lifts.map(l => {
+          const { w, r } = l
           const isOpen = open === l.id
           return (
             <li key={l.id}>
               <button className="lift" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : l.id)}>
                 <span>{l.name}</span>
                 <span>{w ? `${w} lb` : 'Body'}</span>
-                <span>{l.sets} × {r}</span>
+                <span>{l.s} × {r}</span>
               </button>
               {isOpen && (
                 <div className="steppers">
@@ -140,34 +159,18 @@ function WorkoutTile() {
   )
 }
 
-function Stepper({ label, text, unit, step }: { label: string; text: string; unit: string; step: (n: number) => void }) {
-  return (
-    <div className="stepper" role="group" aria-label={label}>
-      <button aria-label={`Less ${label}`} onClick={() => step(-1)}><Minus weight="bold" size={22} /></button>
-      <span aria-live="polite"><b>{text}</b>{unit}</span>
-      <button aria-label={`More ${label}`} onClick={() => step(1)}><Plus weight="bold" size={22} /></button>
-    </div>
-  )
-}
-
-/** Sits at the top of the screen so the phone keyboard never covers it. Saves as you type. */
+/** Saves as you type. */
 function NoteSheet({ habit, day, onClose }: { habit: Habit; day: string; onClose: () => void }) {
   const [text, setText] = useState(() => String(useStore.getState().docs[day]?.[`note:${habit.id}`]?.v ?? ''))
   return (
-    <div className="backdrop" onClick={onClose} onKeyDown={e => e.key === 'Escape' && onClose()}>
-      <div className="sheet" role="dialog" aria-label={`${habit.name} note`} style={color(habit.color)} onClick={e => e.stopPropagation()}>
-        <div>
-          <habit.icon weight="fill" size={36} />
-          <button aria-label="Close" onClick={onClose}><X weight="bold" size={24} /></button>
-        </div>
-        <textarea
-          id="note" autoFocus rows={3} aria-label="Note" value={text}
-          onChange={e => {
-            setText(e.target.value)
-            setNote(day, habit.id, e.target.value)
-          }}
-        />
-      </div>
-    </div>
+    <Sheet label={`${habit.name} note`} color={habit.color} title={<habit.icon weight="fill" size={36} />} onClose={onClose}>
+      <textarea
+        id="note" autoFocus rows={3} aria-label="Note" value={text}
+        onChange={e => {
+          setText(e.target.value)
+          setNote(day, habit.id, e.target.value)
+        }}
+      />
+    </Sheet>
   )
 }

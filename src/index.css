@@ -32,7 +32,8 @@ main {
 }
 header { display: flex; align-items: center; justify-content: space-between; height: 76px; padding: 0 6px; }
 h1 { font-size: 34px; font-weight: 900; }
-main > h2 { font-size: 20px; padding: 0 6px 10px; }
+main h2:not(.top h2) { font-size: 22px; font-weight: 900; padding: 26px 6px 10px; }
+header + h2 { padding-top: 0 !important; }
 
 .ring { position: relative; width: 64px; height: 64px; display: grid; place-items: center; }
 .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
@@ -80,6 +81,8 @@ main > h2 { font-size: 20px; padding: 0 6px 10px; }
 .calories .face { gap: 0; }
 .calories .icon { width: 48px; height: 48px; }
 
+.wide { grid-column: 1 / -1; }
+
 /* ---- Workout ---- */
 .workout { grid-column: 1 / -1; padding: 12px 12px 8px; }
 .top { display: flex; align-items: center; gap: 10px; }
@@ -92,6 +95,7 @@ main > h2 { font-size: 20px; padding: 0 6px 10px; }
   background: var(--c); color: #fff; font-size: 22px; font-weight: 900; transition: transform .1s;
 }
 .did:active { transform: scale(.94); }
+.did.quiet { background: var(--bg); color: var(--ink); }
 .on .did { background: #fff; color: var(--c); }
 .workout ul { margin-top: 6px; }
 .lift {
@@ -112,12 +116,37 @@ main > h2 { font-size: 20px; padding: 0 6px 10px; }
 
 @media (max-width: 359px) { .steppers { grid-template-columns: 1fr; } }
 
-/* ---- Notes ---- */
-.backdrop { position: fixed; inset: 0; z-index: 3; background: #141a2299; padding: calc(12px + env(safe-area-inset-top)) 12px 0; }
-.sheet { max-width: 456px; margin: 0 auto; background: #fff; border-radius: 26px; padding: 12px; }
-.sheet > div { display: flex; justify-content: space-between; align-items: center; color: var(--c); padding-left: 4px; }
-.sheet button { width: 48px; height: 48px; display: grid; place-items: center; color: var(--ink); }
-textarea { width: 100%; border: 0; border-radius: 16px; background: var(--bg); color: var(--ink); padding: 14px; font: inherit; resize: none; }
+/* ---- Sheets: at the top, so the phone keyboard never covers them ---- */
+.backdrop { position: fixed; inset: 0; z-index: 3; background: #141a2299; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); }
+.sheet { max-width: 456px; max-height: 100%; margin: 0 auto; background: #fff; border-radius: 26px; padding: 12px; display: flex; flex-direction: column; }
+.sheet-top { display: flex; justify-content: space-between; align-items: center; color: var(--c); padding: 0 0 6px 6px; font-size: 26px; font-weight: 900; }
+.sheet-top button { width: 48px; height: 48px; display: grid; place-items: center; color: var(--ink); }
+.sheet-body { overflow-y: auto; overscroll-behavior: contain; }
+textarea, input { display: block; width: 100%; border: 0; border-radius: 16px; background: var(--bg); color: var(--ink); padding: 14px; font: inherit; resize: none; }
+textarea:focus, input:focus { outline: 4px solid var(--c); outline-offset: -4px; }
+
+/* ---- Setup ---- */
+.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pick { height: 104px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; font-size: 17px; font-weight: 900; }
+.pick .icon { width: 46px; height: 46px; }
+.pick:active, .seven button:active, .pills button:active { transform: scale(.94); }
+.picked { position: relative; }
+.picked .edit { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; }
+.seven { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.seven + .seven { margin-top: 10px; }
+.seven button { height: 54px; border-radius: 16px; font-size: 20px; font-weight: 900; }
+.seven .day { font-size: 17px; }
+.stack { display: grid; gap: 10px; }
+.row { width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 22px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.row b { flex: none; font-size: 21px; font-weight: 900; }
+.row span { text-align: right; font-size: 16px; }
+.sets { display: grid; grid-template-columns: 1fr 160px; align-items: center; padding: 5px 6px; }
+.sheet h3 { margin: 16px 6px 8px; font-size: 18px; font-weight: 900; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pills button { min-height: 46px; min-width: 46px; padding: 0 16px; border-radius: 15px; background: var(--bg); transition: transform .1s, background-color .18s; }
+.pills button[aria-pressed='true'] { background: var(--c); color: #fff; }
+.pills .square { padding: 0; width: 54px; height: 54px; display: grid; place-items: center; }
+.remove { height: 48px; padding: 0 6px; display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 
 /* ---- Tabs ---- */
 nav {
