@@ -52,22 +52,26 @@ export interface Split {
   workouts: Workout[]
 }
 
-const W = (id: string, name: string, lifts: string): Workout => ({
-  id, name, lifts: lifts.split(' ').map(l => ({ id: l, sets: 3 })),
+const W = (id: string, name: string, lifts: string, sets = 3): Workout => ({
+  id, name, lifts: lifts.split(' ').map(l => ({ id: l, sets })),
 })
 const PUSH = W('push', 'Push', 'bench_press ohp incline_db_press lateral_raise')
 const PULL = W('pull', 'Pull', 'pull_up barbell_row lat_pulldown barbell_curl')
 const LEGS = W('legs', 'Legs', 'squat rdl leg_press calf_raise')
 const UPPER = W('upper', 'Upper', 'bench_press barbell_row ohp lat_pulldown barbell_curl')
 const LOWER = W('lower', 'Lower', 'squat rdl leg_press leg_curl calf_raise')
+const FULL_A = W('full_a', 'Full A', 'squat bench_press barbell_row lateral_raise')
+const FULL_B = W('full_b', 'Full B', 'rdl ohp lat_pulldown leg_press')
+const CHEST_BACK = W('chest_back', 'Chest Back', 'bench_press barbell_row incline_db_press lat_pulldown cable_fly')
+const SHOULDERS_ARMS = W('shoulders_arms', 'Shoulders Arms', 'ohp lateral_raise barbell_curl tricep_pushdown hammer_curl')
 
 /** Workouts are done in order, whatever the weekday, so a missed day leaves nothing to catch up on. */
 export const SPLITS: Split[] = [
   {
     id: 'full', name: 'Full body', suits: [1, 2, 3],
     workouts: [
-      W('full_a', 'Full A', 'squat bench_press barbell_row lateral_raise'),
-      W('full_b', 'Full B', 'rdl ohp lat_pulldown leg_press'),
+      FULL_A,
+      FULL_B,
     ],
   },
   { id: 'ppl', name: 'Push Pull Legs', suits: [3, 6, 7], workouts: [PUSH, PULL, LEGS] },
@@ -82,6 +86,46 @@ export const SPLITS: Split[] = [
       W('leg_day', 'Legs', 'squat rdl leg_press calf_raise'),
       W('arms', 'Arms', 'barbell_curl tricep_pushdown hammer_curl tricep_dip'),
     ],
+  },
+  {
+    id: 'full3', name: 'Full body x3', suits: [3],
+    workouts: [FULL_A, FULL_B, W('full_c', 'Full C', 'deadlift incline_db_press pull_up lunge barbell_curl')],
+  },
+  {
+    id: 'strength', name: 'Strength', suits: [2, 3],
+    workouts: [
+      W('strength_a', 'Strength A', 'squat bench_press barbell_row', 5),
+      W('strength_b', 'Strength B', 'squat ohp deadlift', 5),
+    ],
+  },
+  { id: 'ulf', name: 'Upper Lower Full', suits: [3], workouts: [UPPER, LOWER, FULL_A] },
+  { id: 'arnold', name: 'Arnold', suits: [3, 6, 7], workouts: [CHEST_BACK, SHOULDERS_ARMS, LEGS] },
+  {
+    id: 'pushpull', name: 'Push Pull', suits: [2, 4],
+    workouts: [
+      W('push_legs', 'Push + Quads', 'squat bench_press ohp leg_extension tricep_pushdown'),
+      W('pull_legs', 'Pull + Hams', 'rdl barbell_row lat_pulldown leg_curl barbell_curl'),
+    ],
+  },
+  {
+    id: 'torso', name: 'Torso Limbs', suits: [4],
+    workouts: [
+      W('torso', 'Torso', 'bench_press barbell_row ohp lat_pulldown lateral_raise'),
+      W('limbs', 'Limbs', 'squat rdl barbell_curl tricep_pushdown calf_raise'),
+    ],
+  },
+  {
+    id: 'glutes', name: 'Glute focus', suits: [3, 4],
+    workouts: [
+      W('glutes', 'Glutes', 'hip_thrust rdl lunge leg_curl'),
+      UPPER,
+      W('glutes_quads', 'Glutes Quads', 'squat hip_thrust leg_press leg_extension'),
+    ],
+  },
+  { id: 'arnoldul', name: 'Arnold + Upper Lower', suits: [5], workouts: [CHEST_BACK, SHOULDERS_ARMS, LEGS, UPPER, LOWER] },
+  {
+    id: 'pplarnold', name: 'PPL + Arnold', suits: [6, 7],
+    workouts: [PUSH, PULL, LEGS, CHEST_BACK, SHOULDERS_ARMS, W('legs_b', 'Legs B', 'leg_press leg_curl hip_thrust leg_extension calf_raise')],
   },
 ]
 

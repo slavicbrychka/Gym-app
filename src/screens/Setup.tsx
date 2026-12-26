@@ -22,8 +22,10 @@ export function Setup() {
   const goal = goalOf(s)
   const days = trainingDays(s)
   const current = splitId(s)
-  // Splits that suit the chosen number of days, plus whichever is in use.
-  const splits = SPLITS.filter(x => x.suits.includes(days.length) || x.id === current)
+  const [allSplits, setAllSplits] = useState(false)
+  // Splits that suit the chosen number of days, plus whichever is in use. "More" adds the rest below.
+  const suits = SPLITS.filter(x => x.suits.includes(days.length) || x.id === current)
+  const splits = allSplits ? [...suits, ...SPLITS.filter(x => !suits.includes(x))] : suits
 
   return (
     <>
@@ -89,8 +91,12 @@ export function Setup() {
             {splits.map(x => (
               <button key={x.id} className={`tile row ${x.id === current ? 'on' : ''}`} aria-pressed={x.id === current} onClick={() => setSplit(x.id)}>
                 <b>{x.name}</b>
+                <span>{x.workouts.map(w => w.name).join(', ')}</span>
               </button>
             ))}
+            {!allSplits && (
+              <button className="more" onClick={() => setAllSplits(true)}><Plus weight="bold" size={22} /> More splits</button>
+            )}
           </div>
 
           <h2>Workouts</h2>
