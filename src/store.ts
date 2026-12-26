@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { COLORS, COMMON, CUSTOM_ICONS, DEFAULT_HABITS, HABIT_COLORS, type Habit, type SavedHabit } from './data/habits'
+import { CLUES, LIFT_SPOTS, SPORT_SPOTS, SPOTS, type Spot } from './data/body'
 import type { Effort } from './data/sports'
 import { liftById, SPLITS, WEEK_PATTERNS, type PlannedLift, type Workout } from './data/workouts'
 
@@ -187,6 +188,28 @@ export function isDone(s: State, habitId: string): boolean {
   return habitId === 'calories' ? v === 'hit' : !!v
 }
 
+/** Soreness usually follows training by up to three days. */
+const RECENT_DAYS = 3
+
+export const soreSpots = (s: State) => SPOTS.filter(spot => !!value(s, `sore:${spot}`))
+
+/** Sore spots that nothing logged today or in the last three days works, with a lift whose form could be involved. */
+export function unexplainedSoreness(s: State): { spot: Spot; formLift?: string }[] {
+  const [y, m, d] = s.day.split('-').map(Number)
+  const lifts = new Set<string>()
+  const worked = new Set<Spot>()
+  for (let i = 0; i <= RECENT_DAYS; i++) {
+    const doc = s.docs[dayKey(new Date(y, m - 1, d - i, 12))] ?? {}
+    const log = doc.workout?.v as WorkoutLog | undefined
+    if (log?.done) for (const id in log.lifts) lifts.add(id)
+    for (const sport in SPORT_SPOTS) if (doc[`sport:${sport}`]?.v) SPORT_SPOTS[sport].forEach(x => worked.add(x))
+  }
+  lifts.forEach(id => LIFT_SPOTS[id]?.forEach(x => worked.add(x)))
+  return soreSpots(s)
+    .filter(spot => !worked.has(spot))
+    .map(spot => ({ spot, formLift: CLUES[spot].lifts.find(id => lifts.has(id)) }))
+}
+
 // ---- Tapping ----
 
 const buzz = () => navigator.vibrate?.(12)
@@ -241,6 +264,13 @@ export function setSport(sportId: string, effort: Effort) {
   const s = useStore.getState()
   const key = `sport:${sportId}`
   put(s.day, key, value(s, key) === effort ? null : effort)
+}
+
+export function toggleSore(spot: Spot) {
+  refreshDay()
+  buzz()
+  const s = useStore.getState()
+  put(s.day, `sore:${spot}`, value(s, `sore:${spot}`) ? null : true)
 }
 
 /** Shows the workout on a rest day. */
