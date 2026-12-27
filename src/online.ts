@@ -37,6 +37,8 @@ async function call<T>(fn: string, args?: object): Promise<T> {
 // ---- Keeping this phone and the account the same ----
 
 let uid: string | null = null
+/** Someone whose emailed code was right but who has no new password yet. They don't count as signed in. */
+let resetting = false
 let remote: Docs = {}
 /** Nothing is sent until the account's own data has arrived, or older days could be shared as empty. */
 let ready = false
@@ -123,7 +125,7 @@ export function startOnline() {
   setOnChange(() => saveSoon())
   db.auth.onAuthStateChange((_, session) => {
     // Supabase asks that nothing else be called from inside this.
-    setTimeout(() => (session ? signedIn(session.user.id) : signedOut()), 0)
+    setTimeout(() => resetting || (session ? signedIn(session.user.id) : signedOut()), 0)
   })
   const back = () => document.visibilityState === 'visible' && refresh()
   document.addEventListener('visibilitychange', back)
@@ -138,6 +140,9 @@ export function startOnline() {
 // ---- What people do ----
 
 const PROBLEMS: [RegExp, string][] = [
+  [/expired|otp/i, 'That code is wrong or too old'],
+  [/sending|not authorized/i, 'Couldn’t send the email. Try again later.'],
+  [/security purposes/i, 'Wait a minute, then try again'],
   [/already registered|already exists/i, 'That email has an account. Sign in instead.'],
   [/invalid login/i, 'Wrong email or password'],
   [/not confirmed/i, 'Open the link in your email first'],
@@ -166,6 +171,36 @@ export const signIn = (email: string, password: string, isNew: boolean) => attem
   if (error) throw error
   if (!data.session) throw new Error('not confirmed')
 })
+
+/** Emails a code rather than a link, which would open the browser instead of the home screen app. */
+export const sendCode = (email: string) => attempt(async () => {
+  const { error } = await db.auth.resetPasswordForEmail(email)
+  if (error) throw error
+})
+
+export const resetPassword = (email: string, code: string, password: string) => attempt(async () => {
+  // A code works once, so if only the second half failed, a second try starts from there.
+  if (!resetting) {
+    resetting = true
+    const { error } = await db.auth.verifyOtp({ email, token: code, type: 'recovery' })
+    if (error) {
+      resetting = false
+      throw error
+    }
+  }
+  const { error } = await db.auth.updateUser({ password })
+  // Picking the old password again is fine: it is the one they now know.
+  if (error && error.code !== 'same_password') throw error
+  const { data } = await db.auth.getSession()
+  resetting = false
+  if (data.session) signedIn(data.session.user.id)
+})
+
+export async function stopReset() {
+  if (!resetting) return
+  await db.auth.signOut({ scope: 'local' }).catch(() => {})
+  resetting = false
+}
 
 export const saveMe = (username: string, name: string) => attempt(async () => {
   useOnline.setState({ me: await call<Me>('set_me', { username, name }) })

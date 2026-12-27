@@ -289,7 +289,7 @@ header.person:has(.count) { align-items: center; height: 92px; padding-bottom: 0
 .account h2 { font-size: 26px; font-weight: 700; margin-bottom: 14px; }
 .account label { display: block; margin-bottom: 12px; }
 .account input { margin-top: 6px; }
-.account p, .result { padding: 2px 4px 12px; }
+.account p, .result { padding: 2px 4px 12px; overflow-wrap: anywhere; }
 .result { padding-top: 10px; }
 .account .more { width: 100%; }
 .import:disabled { opacity: .6; }
