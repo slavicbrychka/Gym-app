@@ -226,14 +226,12 @@ export const deleteAccount = () => attempt(async () => {
   signedOut()
 })
 
-/** Resolves to what happened, ready to show. */
-export async function askFriend(username: string): Promise<{ text: string; ok: boolean }> {
-  let result = ''
-  const problem = await attempt(async () => { result = await call<string>('ask_friend', { username }) })
-  if (problem) return { text: problem, ok: false }
-  if (result === 'nobody') return { text: 'No one has that username', ok: false }
-  refresh()
-  return { text: result === 'friend' ? 'You’re friends' : 'Request sent', ok: true }
+export const askFriend = async (username: string) => {
+  let found = true
+  const problem = await attempt(async () => { found = (await call<string>('ask_friend', { username })) !== 'nobody' })
+  if (!found) return 'No one has that username'
+  if (!problem) await refresh()
+  return problem
 }
 
 export async function acceptFriend(person: string) {

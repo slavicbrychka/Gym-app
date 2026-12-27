@@ -38,9 +38,15 @@ export function Friends() {
         {asks.map(f => <Ask key={f.id} friend={f} />)}
         <Row name="You" days={mine} today={s.day} onOpen={() => go(me.id)} />
         {friends.filter(f => f.status === 'friend').map(f => <Row key={f.id} name={f.name} days={f.days} today={s.day} onOpen={() => go(f.id)} />)}
+        {friends.filter(f => f.status === 'sent').map(f => (
+          <div key={f.id} className="tile ask sent">
+            <span><b>{f.name}</b>Request sent</span>
+            <button className="no" aria-label={`Take back request to ${f.name}`} onClick={() => removeFriend(f.id)}><X weight="bold" size={20} /></button>
+          </div>
+        ))}
         <button className="tile more" onClick={() => setAdding(true)}><UserPlus weight="fill" size={24} /> Add friend</button>
       </div>
-      {adding && <AddFriend me={me} sent={friends.filter(f => f.status === 'sent')} onClose={() => setAdding(false)} />}
+      {adding && <AddFriend me={me} onClose={() => setAdding(false)} />}
     </>
   )
 }
@@ -131,9 +137,9 @@ function Week({ person, today, own, onBack }: { person: Me & { days: SharedDays 
   )
 }
 
-function AddFriend({ me, sent, onClose }: { me: Me; sent: Friend[]; onClose: () => void }) {
+function AddFriend({ me, onClose }: { me: Me; onClose: () => void }) {
   const [username, setUsername] = useState(invitedBy !== me.username ? invitedBy : '')
-  const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const link = inviteLink(me.username)
   async function invite() {
@@ -155,24 +161,15 @@ function AddFriend({ me, sent, onClose }: { me: Me; sent: Friend[]; onClose: () 
         onSubmit={async e => {
           e.preventDefault()
           if (!username.trim()) return
-          const r = await askFriend(username)
-          setResult(r)
-          if (r.ok) setUsername('')
+          const failed = await askFriend(username)
+          if (failed) setProblem(failed)
+          else onClose() // they are in the list now
         }}
       >
-        <input id="friend-name" placeholder="Their username" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={21} enterKeyHint="send" aria-label="Their username" value={username} onChange={e => { setUsername(e.target.value); setResult(null) }} />
+        <input id="friend-name" placeholder="Their username" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={21} enterKeyHint="send" aria-label="Their username" value={username} onChange={e => { setUsername(e.target.value); setProblem(null) }} />
         <button aria-label="Send request"><UserPlus weight="fill" size={24} /></button>
       </form>
-      {result && <p className="result" role="status">{result.text}</p>}
-      {sent.length > 0 && (
-        <>
-          <h3>Waiting</h3>
-          {sent.map(f => (
-            <div key={f.id} className="waiting">{f.name}<button aria-label={`Take back request to ${f.name}`} onClick={() => removeFriend(f.id)}><X weight="bold" size={20} /></button></div>
-          ))}
-        </>
-      )}
-      <h3>You’re @{me.username}</h3>
+      {problem && <p className="result" role="alert">{problem}</p>}
     </Sheet>
   )
 }

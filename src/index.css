@@ -269,6 +269,8 @@ nav button[aria-current] { color: var(--ink); }
 .ask span { flex: 1; color: var(--soft); font-size: 16px; overflow-wrap: anywhere; }
 .ask b { display: block; font-size: 21px; font-weight: 700; color: var(--ink); }
 .no { width: 46px; height: 56px; display: grid; place-items: center; }
+.sent { padding: 6px 8px 6px 14px; }
+.sent b { font-size: 19px; }
 .person { justify-content: flex-start; gap: 4px; }
 .person button { width: 44px; height: 48px; display: grid; place-items: center; margin-left: -10px; }
 .person h1 { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
@@ -293,8 +295,6 @@ header.person:has(.count) { align-items: center; height: 92px; padding-bottom: 0
 .result { padding-top: 10px; }
 .account .more { width: 100%; }
 .import:disabled { opacity: .6; }
-.waiting { display: flex; align-items: center; justify-content: space-between; padding-left: 6px; }
-.waiting button { width: 46px; height: 46px; display: grid; place-items: center; }
 .sees { padding: 14px; }
 .sees p { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 16px; color: var(--soft); }
 .badge { position: absolute; margin: 8px 0 0 30px; width: 14px; height: 14px; border-radius: 50%; background: var(--acc); }
