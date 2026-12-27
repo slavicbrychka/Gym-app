@@ -6,7 +6,7 @@ A tap-only habit and gym tracker for phones.
 npm install
 npm run dev      # develop
 npm run build    # one self-contained dist/index.html, without accounts
-npm run build:site   # the public website with accounts and friends, in dist-site/
+npm run build:site   # the public website with accounts and friends, in docs/
 ```
 
 - `src/store.ts`: all data and tap actions, saved to the browser on every tap
@@ -25,12 +25,7 @@ npm run build:site   # the public website with accounts and friends, in dist-sit
 
 ## Public website
 
-`build:site` needs the Supabase project's address and publishable key, in `.env.site`. Both are meant to be public.
-Never put the secret or `service_role` key there.
-
-```
-VITE_SUPABASE_URL=https://<project>.supabase.co
-VITE_SUPABASE_KEY=<publishable key>
-```
+GitHub Pages serves the `docs/` folder, so run `npm run build:site` and commit `docs/` to update the site.
+It uses the Supabase project in `.env.site`. Both values there are meant to be public. Never add the secret or `service_role` key.
 
 Before adding a feature, ask whether it adds work to a normal day. If it does, leave it out.
