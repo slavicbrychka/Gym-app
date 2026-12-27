@@ -254,3 +254,48 @@ nav button[aria-current] { color: var(--ink); }
   .sweep { animation-name: fade; }
   @keyframes fade { from, to { opacity: 0; } 50% { opacity: 1; } }
 }
+
+/* ---- Friends and account ---- */
+.friend { width: 100%; padding: 12px 14px 14px; text-align: left; display: block; }
+.friend:active { transform: scale(.98); }
+.who { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.who b { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.who span { flex: 1; text-align: right; font-size: 16px; color: var(--soft); }
+.who em { font-style: normal; font-size: 24px; font-weight: 700; min-width: 58px; text-align: right; }
+.done-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
+.done-row i { height: 50px; border-radius: 8px; background: var(--fill); color: var(--soft); display: grid; place-items: center; }
+.done-row i.on { background: var(--done); color: var(--on); }
+.ask { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
+.ask span { flex: 1; color: var(--soft); font-size: 16px; overflow-wrap: anywhere; }
+.ask b { display: block; font-size: 21px; font-weight: 700; color: var(--ink); }
+.no { width: 46px; height: 56px; display: grid; place-items: center; }
+.person { justify-content: flex-start; gap: 4px; }
+.person button { width: 44px; height: 48px; display: grid; place-items: center; margin-left: -10px; }
+.person h1 { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+header.person:has(.count) { align-items: center; height: 92px; padding-bottom: 0; }
+.person .count { font-size: 16px; white-space: nowrap; }
+.person .count b { font-size: 28px; }
+.week { padding: 12px 14px; }
+.week > div { display: grid; grid-template-columns: 26px 78px repeat(7, minmax(0, 1fr)); gap: 4px; align-items: center; min-height: 44px; font-size: 16px; }
+.week > div:first-child { min-height: 24px; }
+.week small { text-align: center; font-size: 15px; color: var(--soft); }
+.week .icon { width: 24px; height: 24px; }
+.week span { padding-left: 4px; overflow-wrap: anywhere; }
+.week i { height: 30px; border-radius: 6px; border: 2px solid var(--fill); }
+.week i.off { background: var(--fill); }
+.week i.on { background: var(--done); border-color: var(--done); }
+.when { font-size: 16px; color: var(--soft); }
+.account { padding: 18px 16px 8px; }
+.account h2 { font-size: 26px; font-weight: 700; margin-bottom: 14px; }
+.account label { display: block; margin-bottom: 12px; }
+.account input { margin-top: 6px; }
+.account p, .result { padding: 2px 4px 12px; }
+.result { padding-top: 10px; }
+.account .more { width: 100%; }
+.import:disabled { opacity: .6; }
+.waiting { display: flex; align-items: center; justify-content: space-between; padding-left: 6px; }
+.waiting button { width: 46px; height: 46px; display: grid; place-items: center; }
+.sees { padding: 14px; }
+.sees p { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 16px; color: var(--soft); }
+.badge { position: absolute; margin: 8px 0 0 30px; width: 14px; height: 14px; border-radius: 50%; background: var(--acc); }
+input { font-size: 17px; }

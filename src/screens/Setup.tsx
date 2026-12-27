@@ -8,6 +8,8 @@ import {
   allHabits, deleteMySplit, goalOf, lookOf, mySplit, mySplitNow, ownLifts, savedHabits, setCustomHabit, setGoal, setLook, setMySplit, setSplit, setTheme, setTrainingDays, setWorkoutLifts, splitId, themeOf,
   toggleHabit, trainingDays, useStore, workoutsOf,
 } from '../store'
+import { ONLINE } from '../online'
+import { Account } from './Account'
 import { Sheet } from './Sheet'
 import { Stepper } from './Stepper'
 
@@ -148,6 +150,8 @@ export function Setup() {
           )
         })}
       </div>
+
+      {ONLINE && <Account />}
 
       {customId && <CustomSheet id={customId} onClose={() => setCustomId(null)} />}
       {writing && <MySplitSheet onClose={() => setWriting(false)} />}

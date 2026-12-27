@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:site": "tsc && vite build --mode site --outDir dist-site",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^6.0.0",
     "@phosphor-icons/react": "^2.1.10",
+    "@supabase/supabase-js": "^2.121.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zustand": "^4.5.5"

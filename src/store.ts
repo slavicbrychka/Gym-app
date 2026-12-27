@@ -78,6 +78,12 @@ function commit(docs: Docs) {
   }
 }
 
+/** Forgets everything on this device. */
+export function clearAll() {
+  localStorage.removeItem(KEY)
+  useStore.setState({ docs: {} })
+}
+
 export function mergeIn(incoming: Docs) {
   const docs = { ...useStore.getState().docs }
   let changed = false
@@ -238,6 +244,9 @@ export function isDone(s: State, habitId: string, day = s.day): boolean {
 /** Soreness usually follows training by up to three days. */
 const RECENT_DAYS = 3
 
+/** What friends don't see: habit ids, 'workouts', 'weights' or 'sports'. */
+export const hiddenOf = (s: State) => setting<string[]>(s, 'hidden', [])
+
 /** Activities added beyond the usual ones. */
 export const addedSports = (s: State) => setting<string[]>(s, 'sports', [])
 
@@ -313,6 +322,12 @@ export function stepLift(liftId: string, dw: number, dr: number) {
   buzz()
   const lifts = t.lifts.map(l => (l.id === liftId ? { ...l, w: Math.max(0, l.w + dw), r: Math.max(1, l.r + dr) } : l))
   put(s.day, 'workout', toLog({ ...t, lifts }))
+}
+
+export function toggleHidden(key: string) {
+  buzz()
+  const hidden = hiddenOf(useStore.getState())
+  put('settings', 'hidden', hidden.includes(key) ? hidden.filter(x => x !== key) : [...hidden, key])
 }
 
 /** Adds an activity to Today, or takes it off. Days it was logged on keep it. */
