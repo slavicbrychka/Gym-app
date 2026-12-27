@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { COMMON, CUSTOM_ICONS, DEFAULT_HABITS, type Habit, type SavedHabit } from './data/habits'
 import { THEMES, type ThemeId } from './data/themes'
 import { CLUES, SPORT_SPOTS, SPOTS, spotsFor, type Spot } from './data/body'
-import type { Effort } from './data/sports'
+import { SPORTS, type Effort } from './data/sports'
 import { liftById, OWN, SPLITS, WEEK_PATTERNS, type PlannedLift, type Workout } from './data/workouts'
 
 /**
@@ -238,6 +238,16 @@ export function isDone(s: State, habitId: string, day = s.day): boolean {
 /** Soreness usually follows training by up to three days. */
 const RECENT_DAYS = 3
 
+/** Activities added beyond the usual ones. */
+export const addedSports = (s: State) => setting<string[]>(s, 'sports', [])
+
+/** What Today offers: the usual ones, added ones, and anything logged today that was since taken off. */
+export function sportsOf(s: State): string[] {
+  const doc = s.docs[s.day] ?? {}
+  const logged = Object.keys(doc).filter(k => k.startsWith('sport:') && doc[k].v).map(k => k.slice(6))
+  return [...new Set([...SPORTS.map(x => x.id), ...addedSports(s), ...logged])]
+}
+
 export const soreSpots = (s: State) => SPOTS.filter(spot => !!value(s, `sore:${spot}`))
 
 /** Sore spots that nothing logged today or in the last three days works, with a lift whose form could be involved. */
@@ -249,7 +259,8 @@ export function unexplainedSoreness(s: State): { spot: Spot; formLift?: string }
     const doc = s.docs[dayKey(new Date(y, m - 1, d - i, 12))] ?? {}
     const log = doc.workout?.v as WorkoutLog | undefined
     if (log?.done) for (const id in log.lifts) lifts.add(id)
-    for (const sport in SPORT_SPOTS) if (doc[`sport:${sport}`]?.v) SPORT_SPOTS[sport].forEach(x => worked.add(x))
+    // Like an unknown exercise below, an activity the person typed could explain any soreness.
+    for (const key in doc) if (key.startsWith('sport:') && doc[key].v) (SPORT_SPOTS[key.slice(6)] ?? SPOTS).forEach(x => worked.add(x))
   }
   // An exercise whose muscles can't be told from its name could explain anything, so it never raises a question.
   lifts.forEach(id => (spotsFor(id, liftById(id)?.name ?? id) ?? SPOTS).forEach(x => worked.add(x)))
@@ -302,6 +313,13 @@ export function stepLift(liftId: string, dw: number, dr: number) {
   buzz()
   const lifts = t.lifts.map(l => (l.id === liftId ? { ...l, w: Math.max(0, l.w + dw), r: Math.max(1, l.r + dr) } : l))
   put(s.day, 'workout', toLog({ ...t, lifts }))
+}
+
+/** Adds an activity to Today, or takes it off. Days it was logged on keep it. */
+export function toggleSport(id: string) {
+  buzz()
+  const added = addedSports(useStore.getState())
+  put('settings', 'sports', added.includes(id) ? added.filter(x => x !== id) : [...added, id])
 }
 
 /** Logs a sport for today; picking the same effort again clears it. */
