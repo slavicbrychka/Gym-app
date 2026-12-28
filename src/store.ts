@@ -153,10 +153,13 @@ export function workoutsOf(s: State, id = splitId(s)): Workout[] {
   return split.workouts.map(w => ({ ...w, lifts: edits[w.id] ?? w.lifts }))
 }
 
-/** A day with no training planned. Training anyway simply turns it back into a gym day. */
+/** A day with no training planned, unless the person chose otherwise for that day. A finished workout always counts. */
 export function isRestDay(s: State, day = s.day): boolean {
+  if (isDone(s, 'gym', day)) return false
+  const chosen = value(s, 'train', day)
+  if (typeof chosen === 'boolean') return !chosen
   const [y, m, d] = day.split('-').map(Number)
-  return !trainingDays(s).includes(new Date(y, m - 1, d).getDay()) && !value(s, 'train', day) && !isDone(s, 'gym', day)
+  return !trainingDays(s).includes(new Date(y, m - 1, d).getDay())
 }
 
 /** Habits that count toward a day's ring. */
@@ -353,11 +356,10 @@ export function toggleSore(spot: Spot) {
   put(s.day, `sore:${spot}`, value(s, `sore:${spot}`) ? null : true)
 }
 
-/** Shows the workout on a rest day. */
-export function trainToday() {
+/** Makes today a gym day or a rest day, whatever the plan says. */
+export function setTraining(on: boolean) {
   refreshDay()
-  buzz()
-  put(useStore.getState().day, 'train', true)
+  tap(() => put(useStore.getState().day, 'train', on))
 }
 
 export function swapWorkout() {

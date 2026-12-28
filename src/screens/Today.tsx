@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { ArrowsClockwise, Check, NotePencil } from '@phosphor-icons/react'
 import { SLEEP_RANGES, type Habit } from '../data/habits'
 import {
-  answer, goalOf, habitsOf, habitsOn, isDone, isRestDay, setNote, stepLift, swapWorkout, todaysWorkout,
-  toggleWorkout, trainToday, useStore, value,
+  answer, goalOf, habitsOf, habitsOn, isDone, isRestDay, setNote, setTraining, stepLift, swapWorkout, todaysWorkout,
+  toggleWorkout, useStore, value,
 } from '../store'
 import { SoreTile } from './SoreTile'
 import { SportTile } from './SportTile'
@@ -95,7 +95,7 @@ function RestTile() {
     <section className="tile workout">
       <div className="top">
         <h2>Rest day</h2>
-        <button className="did quiet" onClick={trainToday}>Train</button>
+        <button className="did quiet" onClick={() => setTraining(true)}>Train</button>
       </div>
     </section>
   )
@@ -139,6 +139,7 @@ function WorkoutTile() {
           )
         })}
       </ul>
+      {!done && <button className="more" onClick={() => setTraining(false)}>Rest day</button>}
     </section>
   )
 }
